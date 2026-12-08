@@ -1,0 +1,206 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { activity, bills, facts, kaihaName, members, official, party, positions, peerMedian, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+
+export const dynamicParams = false;
+export const generateStaticParams = () => members().map((m) => ({ id: m.qid }));
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return { title: `${members().find((m) => m.qid === id)?.name} | 議員リレーション(試作)` };
+}
+
+const Unverified = () => <span className="unverified">未確認</span>;
+
+const ROLE: Record<string, string> = { 長: "委員長・会長", 会長: "会長", 理: "理事", 理事: "理事", 幹: "幹事", 幹事: "幹事" };
+
+// 公式の値を優先する。公式が年月までのときは、一致する Wikidata の日付を区別して添える。
+function BirthDate({ value, url, fact }: { value: string | null; url: string; fact?: Fact }) {
+  if (!value) return <FactValue fact={fact} />;
+  const finer = fact && fact.value.length > value.length && fact.value.startsWith(value);
+  return (
+    <>
+      {value} <a href={url}>公式</a>
+      {finer && <> / {fact.value} <a href={fact.url}>Wikidata</a>(日は公式に記載なし){!fact.referenced && <Unverified />}</>}
+      {fact && !finer && !value.startsWith(fact.value) && !fact.value.startsWith(value) && (
+        <span className="note"> Wikidata は {fact.value}</span>
+      )}
+    </>
+  );
+}
+
+function FactValue({ fact }: { fact?: Fact }) {
+  if (!fact) return <>未登録</>;
+  return (
+    <>
+      {fact.value} <a href={fact.url}>Wikidata</a> {!fact.referenced && <Unverified />}
+    </>
+  );
+}
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const everyone = members();
+  const m = everyone.find((x) => x.qid === id);
+  if (!m) notFound();
+  const found = facts(m.id);
+  const belongs = party(m.id);
+  const profile = official(m.id);
+  const held = positions(m.id);
+  const committees = held.filter((x) => x.kind === "委員会");
+  const posts = held.filter((x) => x.kind === "政府の役職");
+  const birthFact = found.find((f) => f.field === "birth_date");
+  const family = relatives(m.id);
+  const speeches = activity(m.id);
+  const meetings = recentMeetings(m.id);
+  const { first, last } = period();
+  const peers = peerMedian(m.house, m.kaiha);
+  const written = questions(m.id);
+  const proposed = bills(m.id);
+  const ballots = votes(m.id);
+  const ballotCount = (choice: string) => ballots.find((b) => b.choice === choice)?.n ?? 0;
+
+  return (
+    <>
+      <p><Link href="/">← 一覧へ</Link></p>
+      <h1>{m.name}<small>{m.kana}</small></h1>
+      <dl>
+        <dt>院</dt><dd>{m.house}</dd>
+        <dt>政党</dt>
+        <dd>
+          {belongs ? (
+            <>
+              {belongs.name} <a href={belongs.url}>Wikipedia</a>
+              {belongs.matches === 0 && <span className="note"> 会派と異なります</span>}
+              {!belongs.footnote && belongs.matches !== 1 && <Unverified />}
+            </>
+          ) : "未登録"}
+        </dd>
+        <dt>会派</dt><dd>{kaihaName(m.house, m.kaiha)}</dd>
+        <dt>選挙区</dt><dd>{m.district}</dd>
+        <dt>当選回数</dt>
+        <dd>
+          {profile?.terms ?? m.terms ?? "未登録"}{(profile?.terms ?? m.terms) ? "回" : ""}
+          {profile?.otherTerms ? `(ほかに参議院${profile.otherTerms}回)` : ""}
+          {profile?.electionYears && <small>当選年: {profile.electionYears}</small>}
+        </dd>
+        {m.termEnd && <><dt>任期満了</dt><dd>{m.termEnd}</dd></>}
+        <dt>生年月日</dt><dd><BirthDate value={profile?.birthDate ?? null} url={profile?.url ?? ""} fact={birthFact} /></dd>
+        <dt>出生地</dt>
+        <dd>
+          {profile?.birthplace ? (
+            <>{profile.birthplace} <a href={profile.url}>公式</a></>
+          ) : <FactValue fact={found.find((f) => f.field === "birthplace")} />}
+        </dd>
+        <dt>委員会</dt>
+        <dd>
+          {m.house === "衆議院" ? <span className="empty">未収集(公式プロフィールを参照)</span> :
+            committees.length === 0 ? "記載なし" :
+            committees.map((c) => <div key={c.name}>{c.name}{c.role && `(${ROLE[c.role] ?? c.role})`}</div>)}
+        </dd>
+        <dt>政府の役職歴</dt>
+        <dd>
+          {posts.length === 0 ? "公式プロフィールから抜き出せる記載なし" : posts.map((x) => <div key={x.name}>{x.name}</div>)}
+        </dd>
+        {["血液型", "公約", "公約達成状況"].map((label) => (
+          <div className="pair" key={label}><dt>{label}</dt><dd className="empty">未収集</dd></div>
+        ))}
+      </dl>
+      <p className="note">
+        出典: <a href={m.sourceUrl}>{m.house}の議員一覧</a>{m.asOf && `(${m.asOf}現在)`}
+        {m.profileUrl && <> / <a href={m.profileUrl}>公式プロフィール(経歴の全文)</a></>}
+      </p>
+
+      <h2>国会での発言</h2>
+      <p>{first} 〜 {last} の会議録を集計。</p>
+      <table>
+        <thead><tr><th>立場</th><th>発言した会議数</th><th>発言回数</th><th>文字数</th></tr></thead>
+        <tbody>
+          {["質疑・討論など", "政府答弁", "議事運営"].map((category) => {
+            const a = speeches.find((x) => x.category === category);
+            return (
+              <tr key={category}>
+                <td>{category}</td>
+                <td>{a?.meetings ?? 0}</td>
+                <td>{a?.speeches ?? 0}</td>
+                <td>{(a?.chars ?? 0).toLocaleString("ja-JP")}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="note">
+        参考: {m.house}の同じ会派({kaihaName(m.house, m.kaiha)}、{peers.size}人)の「質疑・討論など」の会議数は、中央値{peers.median}。
+        質問の機会は会派や役職で大きく異なります。出欠と国会外の活動は含みません。
+        記録がないことは、活動していないことを意味しません。
+      </p>
+      {meetings.length > 0 && (
+        <>
+          <h3>発言した会議(新しい順、10件まで)</h3>
+          <ul>
+            {meetings.map((x) => (
+              <li key={x.url + x.category}>{x.date} <a href={x.url}>{x.house} {x.name}</a>({x.category})</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <h2>質問主意書(第221・222回国会)</h2>
+      {written.length === 0 ? <p>提出の記録はありません。</p> : (
+        <>
+          <p>{written.length}件</p>
+          <ul>
+            {written.map((q) => <li key={q.url}><a href={q.url}>第{q.session}回 {q.number}号 {q.title}</a></li>)}
+          </ul>
+        </>
+      )}
+
+      <h2>議員立法(第221・222回国会)</h2>
+      {proposed.length === 0 ? <p>提出者としての記録はありません。</p> : (
+        <ul>
+          {proposed.map((b) => (
+            <li key={b.url}><a href={b.url}>第{b.session}回 {b.number}号 {b.title}</a>({b.lead ? "筆頭提出者" : "提出者"})</li>
+          ))}
+        </ul>
+      )}
+      {m.house === "参議院" && <p className="note">参議院は公式ページに筆頭の発議者しか載らないため、共同発議は含みません。</p>}
+
+      <h2>本会議の投票</h2>
+      {m.house === "衆議院" ? (
+        <p>衆議院は、議員ごとの賛否の記録を原則公開していません。</p>
+      ) : (
+        <>
+          <p>賛成 {ballotCount("賛成")}件 / 反対 {ballotCount("反対")}件 / 投票なし {ballotCount("投票なし")}件</p>
+          <p className="note">
+            参議院の押しボタン投票のみ。「投票なし」の理由は分かりません(欠席、棄権、病気、公務など。議長は原則として採決に加わりません)。
+          </p>
+        </>
+      )}
+
+      <h2>政治家の親族</h2>
+      {family.length === 0 ? (
+        <p>登録はありません。親族がいないことを示すものではありません。</p>
+      ) : (
+        <table>
+          <thead><tr><th>続柄</th><th>氏名</th><th>肩書き</th><th>出典</th></tr></thead>
+          <tbody>
+            {family.map((r, i) => {
+              const current = everyone.find((x) => x.qid === r.qid);
+              return (
+                <tr key={i}>
+                  <td>{r.kind}</td>
+                  <td>{current ? <Link href={`/members/${current.qid}/`} prefetch={false}>{r.name}</Link> : r.name}</td>
+                  <td>{r.note || "—"}</td>
+                  <td>
+                    {r.sources.map((s) => <a key={s.url} href={s.url}>{s.origin}</a>)}
+                    {!r.backed && <Unverified />}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
