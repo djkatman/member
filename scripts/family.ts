@@ -49,8 +49,13 @@ for (const batch of batches(members.map((m) => m.qid), 80)) {
   const parent = "(wdt:P22|wdt:P25|^wdt:P40)";
   const child = "(wdt:P40|^wdt:P22|^wdt:P25)";
   for (const [path, kind] of [[`?m ${parent} ?x. ?x ${parent} ?r.`, "祖父母"], [`?m ${child} ?x. ?x ${child} ?r.`, "孫"]]) {
-    const result = await sparql(`SELECT DISTINCT ?m ?r WHERE { ${values("m", batch)} ${path} FILTER(?r != ?m) }`);
-    for (const row of result.rows) links.push({ m: row.m!, r: row.r!, kind, referenced: 0, derived: 1 });
+    const result = await sparql(`SELECT DISTINCT ?m ?r ?sex WHERE { ${values("m", batch)} ${path} FILTER(?r != ?m)
+      OPTIONAL { ?r wdt:P21 ?sex } }`);
+    for (const row of result.rows) {
+      // 性別が分かる祖父母は、祖父か祖母にする。
+      const grand = row.sex?.endsWith("Q6581097") ? "祖父" : row.sex?.endsWith("Q6581072") ? "祖母" : "祖父母";
+      links.push({ m: row.m!, r: row.r!, kind: kind === "祖父母" ? grand : kind, referenced: 0, derived: 1 });
+    }
   }
 }
 
@@ -103,7 +108,7 @@ report += "| 政治家の親族が登録されている現職 | 衆議院 | 参�
 for (const [name, where] of [
   ["政治家の親族がいる", "1"],
   ["国会議員経験者の親族がいる", "diet = 1"],
-  ["親・祖父母が国会議員経験者", "diet = 1 AND kind IN ('父', '母', '親', '祖父母')"],
+  ["親・祖父母が国会議員経験者", "diet = 1 AND kind IN ('父', '母', '親', '祖父母', '祖父', '祖母')"],
 ]) {
   const cell = (house: string) => {
     const total = n("SELECT COUNT(*) n FROM politician WHERE house = ?", house);

@@ -9,6 +9,7 @@ import { layout } from "../../../lib/layout.ts";
 export default function Graph({ views }: { views: View[] }) {
   const [key, setKey] = useState<View["key"]>("family");
   const box = useRef<HTMLDivElement>(null);
+  const chart = useRef<Core | undefined>(undefined);
   const router = useRouter();
   const view = views.find((v) => v.key === key)!;
 
@@ -16,15 +17,22 @@ export default function Graph({ views }: { views: View[] }) {
     let graph: Core | undefined;
     let cancelled = false;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
+    // そのままのホイールはページのスクロールに使う。⌘ / Ctrl を押すか、ピンチ操作で拡大・縮小する。
+    const frame = box.current?.parentElement;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) event.stopPropagation();
+    };
+    frame?.addEventListener("wheel", wheel, { capture: true });
     const draw = async () => {
       const { default: cytoscape } = await import("cytoscape");
       if (cancelled || !box.current || !view.edges.length) return;
       graph?.destroy();
       const dark = media.matches;
-      const ink = dark ? "#ffffff" : "#0b0b0b";
-      const muted = dark ? "#8a8983" : "#898781";
-      const surface = dark ? "#1a1a19" : "#fcfcfb";
-      const accent = dark ? "#3987e5" : "#2a78d6";
+      // globals.css の色に合わせる。
+      const ink = dark ? "#eceef4" : "#171a23";
+      const muted = dark ? "#7d8496" : "#9298a8";
+      const surface = dark ? "#181b22" : "#ffffff";
+      const accent = dark ? "#93a5ff" : "#3b53c4";
       const positions = layout(view);
       graph = cytoscape({
         container: box.current,
@@ -44,15 +52,29 @@ export default function Graph({ views }: { views: View[] }) {
           { selector: "edge.unverified", style: { "line-style": "dashed" } },
         ],
         layout: { name: "preset", positions, padding: 40 },
-        maxZoom: 1.5,
-        userZoomingEnabled: false,
+        maxZoom: 1.5, // 開いたときに拡大しすぎないようにする
       });
+      graph.minZoom(0.2);
+      graph.maxZoom(4);
+      chart.current = graph;
       graph.on("tap", "node[?href]", (event) => router.push(event.target.data("href")));
     };
     draw();
     media.addEventListener("change", draw);
-    return () => { cancelled = true; media.removeEventListener("change", draw); graph?.destroy(); };
+    return () => {
+      cancelled = true;
+      frame?.removeEventListener("wheel", wheel, { capture: true });
+      media.removeEventListener("change", draw);
+      graph?.destroy();
+      chart.current = undefined;
+    };
   }, [view, router]);
+
+  // 図の中心を基準に拡大・縮小する。
+  const zoom = (factor: number) => {
+    const graph = chart.current;
+    graph?.zoom({ level: graph.zoom() * factor, renderedPosition: { x: graph.width() / 2, y: graph.height() / 2 } });
+  };
 
   const listed = view.nodes.filter((n) => n.type === "member" || n.type === "other");
   const relation = (id: string) =>
@@ -71,8 +93,15 @@ export default function Graph({ views }: { views: View[] }) {
       {view.notes.map((n) => <p className="note" key={n}>{n}</p>)}
       {view.edges.length > 0 && (
         <>
-          <div className="graph" ref={box} role="img" aria-label={`${view.title}の関係図。内容は下の一覧にあります。`} />
-          <p className="note">● 現職の国会議員(押すとそのページへ) ▢ その他の政治家 ◆ 政党・地域。図はドラッグで動かせます。</p>
+          <div className="graph-frame">
+            <div className="graph" ref={box} role="img" aria-label={`${view.title}の関係図。内容は下の一覧にあります。`} />
+            <div className="zoom" role="group" aria-label="関係図の表示">
+              <button type="button" aria-label="拡大" onClick={() => zoom(1.3)}>+</button>
+              <button type="button" aria-label="縮小" onClick={() => zoom(1 / 1.3)}>−</button>
+              <button type="button" onClick={() => chart.current?.fit(undefined, 40)}>全体</button>
+            </div>
+          </div>
+          <p className="note">● 現職の国会議員(押すとそのページへ) ▢ その他の政治家 ◆ 政党・地域。図はドラッグで移動、ボタンやピンチ、⌘(Ctrl)+ホイールで拡大・縮小できます。</p>
           <details>
             <summary>図の内容を一覧で見る({listed.length}人)</summary>
             <ul>

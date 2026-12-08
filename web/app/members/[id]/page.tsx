@@ -9,7 +9,7 @@ export const generateStaticParams = () => members().map((m) => ({ id: m.qid }));
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return { title: `${members().find((m) => m.qid === id)?.name} | 議員リレーション(試作)` };
+  return { title: `${members().find((m) => m.qid === id)?.name} | 議員カルテ(試作)` };
 }
 
 const yen = (value: number | null) => (value === null ? "読み取れず" : `${value.toLocaleString("ja-JP")}円`);
@@ -72,221 +72,241 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <>
-      <p><Link href="/">← 一覧へ</Link></p>
-      <h1>{m.name}<small>{m.kana}</small></h1>
-      <dl>
-        <dt>院</dt><dd>{m.house}</dd>
-        <dt>政党</dt>
-        <dd>
-          {belongs ? (
-            <>
-              {belongs.name} <a href={belongs.url}>Wikipedia</a>
-              {belongs.matches === 0 && <span className="note"> 会派と異なります</span>}
-              {!belongs.footnote && belongs.matches !== 1 && <Unverified />}
-            </>
-          ) : "未登録"}
-        </dd>
-        {belongs?.organizations && <><dt>政治団体</dt><dd>{belongs.organizations}</dd></>}
-        <dt>会派</dt><dd>{kaihaName(m.house, m.kaiha)}</dd>
-        <dt>選挙区</dt><dd>{m.district}</dd>
-        <dt>当選回数</dt>
-        <dd>
-          {profile?.terms ?? m.terms ?? "未登録"}{(profile?.terms ?? m.terms) ? "回" : ""}
-          {profile?.otherTerms ? `(ほかに参議院${profile.otherTerms}回)` : ""}
-          {profile?.electionYears && <small>当選年: {profile.electionYears}</small>}
-        </dd>
-        {m.termEnd && <><dt>任期満了</dt><dd>{m.termEnd}</dd></>}
-        <dt>生年月日</dt><dd><BirthDate value={profile?.birthDate ?? null} url={profile?.url ?? ""} fact={birthFact} /></dd>
-        <dt>出生地</dt>
-        <dd>
-          {profile?.birthplace ? (
-            <>{profile.birthplace} <a href={profile.url}>公式</a></>
-          ) : <FactValue fact={found.find((f) => f.field === "birthplace")} />}
-        </dd>
-        <dt>委員会</dt>
-        <dd>
-          {m.house === "衆議院" ? <span className="empty">未収集(公式プロフィールを参照)</span> :
-            committees.length === 0 ? "記載なし" :
-            committees.map((c) => <div key={c.name}>{c.name}{c.role && `(${ROLE[c.role] ?? c.role})`}</div>)}
-        </dd>
-        <dt>政府の役職歴</dt>
-        <dd>
-          {posts.length === 0 ? "公式プロフィールから抜き出せる記載なし" : posts.map((x) => <div key={x.name}>{x.name}</div>)}
-        </dd>
-        {["公約", "公約達成状況"].map((label) => (
-          <div className="pair" key={label}><dt>{label}</dt><dd className="empty">未収集</dd></div>
-        ))}
-      </dl>
-      <p className="note">
-        出典: <a href={m.sourceUrl}>{m.house}の議員一覧</a>{m.asOf && `(${m.asOf}現在)`}
-        {m.profileUrl && <> / <a href={m.profileUrl}>公式プロフィール(経歴の全文)</a></>}
-      </p>
-
-      <h2>選挙の得票</h2>
-      {results.length === 0 ? (
-        <p>{m.house === "衆議院" ? "比例代表のみの当選で、個人の得票はありません。" : "該当する結果がありません。"}</p>
-      ) : (
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr><th>選挙(原本)</th><th>区分</th><th>得票数</th><th>得票率</th><th>順位 / 候補者</th><th>当落</th></tr>
-            </thead>
-            <tbody>
-              {results.map((e) => (
-                <tr key={e.election + e.kind}>
-                  <td><a href={e.url} rel="noreferrer">{e.election}</a><small> {e.date.slice(0, 4)}年</small></td>
-                  <td>{e.kind === "比例代表" ? e.kind : e.district}</td>
-                  <td>{e.votes === null ? "特定枠(個人の得票なし)" : `${Math.floor(e.votes).toLocaleString("ja-JP")}票`}</td>
-                  <td>{e.votes !== null && e.total ? `${((e.votes / e.total) * 100).toFixed(1)}%` : "—"}</td>
-                  <td>{e.rank ? `${e.rank}位 / ${e.candidates}人(定数${e.seats})` : "—"}</td>
-                  <td>{e.won ? "当選" : m.house === "衆議院" ? "小選挙区で落選(比例で当選)" : "落選(のちに繰上当選)"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <h2>地盤の重なり</h2>
-      {ground.length === 0 ? (
-        <p>確認できた重なりはありません。ないことを示すものではありません。</p>
-      ) : (
-        <ul>
-          {ground.map((g) => (
-            <li key={g.kind + g.name}>
-              {g.kind}の{g.name}さんも{g.prefectures.join("・")}の選挙区の国会議員でした。{!g.backed && <Unverified />}
-            </li>
+      <Link href="/" className="back">← 一覧へ</Link>
+      <section className="card hero">
+        <h1>{m.name}<small>{m.kana}</small></h1>
+        <dl>
+          <dt>院</dt><dd>{m.house}</dd>
+          <dt>政党</dt>
+          <dd>
+            {belongs ? (
+              <>
+                {belongs.name} <a href={belongs.url}>Wikipedia</a>
+                {belongs.matches === 0 && <span className="note"> 会派と異なります</span>}
+                {!belongs.footnote && belongs.matches !== 1 && <Unverified />}
+              </>
+            ) : "未登録"}
+          </dd>
+          {belongs?.organizations && <><dt>政治団体</dt><dd>{belongs.organizations}</dd></>}
+          <dt>会派</dt><dd>{kaihaName(m.house, m.kaiha)}</dd>
+          <dt>選挙区</dt><dd>{m.district}</dd>
+          <dt>当選回数</dt>
+          <dd>
+            {profile?.terms ?? m.terms ?? "未登録"}{(profile?.terms ?? m.terms) ? "回" : ""}
+            {profile?.otherTerms ? `(ほかに参議院${profile.otherTerms}回)` : ""}
+            {profile?.electionYears && <small>当選年: {profile.electionYears}</small>}
+          </dd>
+          {m.termEnd && <><dt>任期満了</dt><dd>{m.termEnd}</dd></>}
+          <dt>生年月日</dt><dd><BirthDate value={profile?.birthDate ?? null} url={profile?.url ?? ""} fact={birthFact} /></dd>
+          <dt>出生地</dt>
+          <dd>
+            {profile?.birthplace ? (
+              <>{profile.birthplace} <a href={profile.url}>公式</a></>
+            ) : <FactValue fact={found.find((f) => f.field === "birthplace")} />}
+          </dd>
+          <dt>委員会</dt>
+          <dd>
+            {m.house === "衆議院" ? <span className="empty">未収集(公式プロフィールを参照)</span> :
+              committees.length === 0 ? "記載なし" :
+              committees.map((c) => <div key={c.name}>{c.name}{c.role && `(${ROLE[c.role] ?? c.role})`}</div>)}
+          </dd>
+          <dt>政府の役職歴</dt>
+          <dd>
+            {posts.length === 0 ? "公式プロフィールから抜き出せる記載なし" : posts.map((x) => <div key={x.name}>{x.name}</div>)}
+          </dd>
+          {["公約", "公約達成状況"].map((label) => (
+            <div className="pair" key={label}><dt>{label}</dt><dd className="empty">未収集</dd></div>
           ))}
-        </ul>
-      )}
-      <p className="note">先代の親族と同じ都道府県の選挙区かどうかだけを見ています。区割りは時代で変わり、後継指名や後援会の引き継ぎは確認していません。</p>
+        </dl>
+        <p className="note">
+          出典: <a href={m.sourceUrl}>{m.house}の議員一覧</a>{m.asOf && `(${m.asOf}現在)`}
+          {m.profileUrl && <> / <a href={m.profileUrl}>公式プロフィール(経歴の全文)</a></>}
+        </p>
+      </section>
 
-      <h2>関係図</h2>
-      {/* 別の議員のページへ移ったとき、選択を親族に戻す */}
-      <Graph key={m.qid} views={views} />
+      <section className="card">
+        <h2>選挙の得票</h2>
+        {results.length === 0 ? (
+          <p>{m.house === "衆議院" ? "比例代表のみの当選で、個人の得票はありません。" : "該当する結果がありません。"}</p>
+        ) : (
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr><th>選挙(原本)</th><th>区分</th><th>得票数</th><th>得票率</th><th>順位 / 候補者</th><th>当落</th></tr>
+              </thead>
+              <tbody>
+                {results.map((e) => (
+                  <tr key={e.election + e.kind}>
+                    <td><a href={e.url} rel="noreferrer">{e.election}</a><small> {e.date.slice(0, 4)}年</small></td>
+                    <td>{e.kind === "比例代表" ? e.kind : e.district}</td>
+                    <td>{e.votes === null ? "特定枠(個人の得票なし)" : `${Math.floor(e.votes).toLocaleString("ja-JP")}票`}</td>
+                    <td>{e.votes !== null && e.total ? `${((e.votes / e.total) * 100).toFixed(1)}%` : "—"}</td>
+                    <td>{e.rank ? `${e.rank}位 / ${e.candidates}人(定数${e.seats})` : "—"}</td>
+                    <td>{e.won ? "当選" : m.house === "衆議院" ? "小選挙区で落選(比例で当選)" : "落選(のちに繰上当選)"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-      <h2>国会での発言</h2>
-      <p>{first} 〜 {last} の会議録を集計。</p>
-      <table>
-        <thead><tr><th>立場</th><th>発言した会議数</th><th>発言回数</th><th>文字数</th></tr></thead>
-        <tbody>
-          {["質疑・討論など", "政府答弁", "議事運営"].map((category) => {
-            const a = speeches.find((x) => x.category === category);
-            return (
-              <tr key={category}>
-                <td>{category}</td>
-                <td>{a?.meetings ?? 0}</td>
-                <td>{a?.speeches ?? 0}</td>
-                <td>{(a?.chars ?? 0).toLocaleString("ja-JP")}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="note">
-        参考: {m.house}の同じ会派({kaihaName(m.house, m.kaiha)}、{peers.size}人)の「質疑・討論など」の会議数は、中央値{peers.median}。
-        質問の機会は会派や役職で大きく異なります。出欠と国会外の活動は含みません。
-        記録がないことは、活動していないことを意味しません。
-      </p>
-      {meetings.length > 0 && (
-        <>
-          <h3>発言した会議(新しい順、10件まで)</h3>
+      <section className="card">
+        <h2>地盤の重なり</h2>
+        {ground.length === 0 ? (
+          <p>確認できた重なりはありません。ないことを示すものではありません。</p>
+        ) : (
           <ul>
-            {meetings.map((x) => (
-              <li key={x.url + x.category}>{x.date} <a href={x.url}>{x.house} {x.name}</a>({x.category})</li>
+            {ground.map((g) => (
+              <li key={g.kind + g.name}>
+                {g.kind}の{g.name}さんも{g.prefectures.join("・")}の選挙区の国会議員でした。{!g.backed && <Unverified />}
+              </li>
             ))}
           </ul>
-        </>
-      )}
+        )}
+        <p className="note">先代の親族と同じ都道府県の選挙区かどうかだけを見ています。区割りは時代で変わり、後継指名や後援会の引き継ぎは確認していません。</p>
+      </section>
 
-      <h2>質問主意書(第221・222回国会)</h2>
-      {written.length === 0 ? <p>提出の記録はありません。</p> : (
-        <>
-          <p>{written.length}件</p>
-          <ul>
-            {written.map((q) => <li key={q.url}><a href={q.url}>第{q.session}回 {q.number}号 {q.title}</a></li>)}
-          </ul>
-        </>
-      )}
+      <section className="card">
+        <h2>関係図</h2>
+        {/* 別の議員のページへ移ったとき、選択を親族に戻す */}
+        <Graph key={m.qid} views={views} />
+      </section>
 
-      <h2>議員立法(第221・222回国会)</h2>
-      {proposed.length === 0 ? <p>提出者としての記録はありません。</p> : (
-        <ul>
-          {proposed.map((b) => (
-            <li key={b.url}><a href={b.url}>第{b.session}回 {b.number}号 {b.title}</a>({b.lead ? "筆頭提出者" : "提出者"})</li>
-          ))}
-        </ul>
-      )}
-      {m.house === "参議院" && <p className="note">参議院は公式ページに筆頭の発議者しか載らないため、共同発議は含みません。</p>}
-
-      <h2>本会議の投票</h2>
-      {m.house === "衆議院" ? (
-        <p>衆議院は、議員ごとの賛否の記録を原則公開していません。</p>
-      ) : (
-        <>
-          <p>賛成 {ballotCount("賛成")}件 / 反対 {ballotCount("反対")}件 / 投票なし {ballotCount("投票なし")}件</p>
-          <p className="note">
-            参議院の押しボタン投票のみ。「投票なし」の理由は分かりません(欠席、棄権、病気、公務など。議長は原則として採決に加わりません)。
-          </p>
-        </>
-      )}
-
-      <h2>政治資金(令和7年分)</h2>
-      <p className="note">
-        総務大臣に届け出た関係政治団体の収支報告書だけです。都道府県の選挙管理委員会に届け出た団体は含みません。
-        団体間で資金を移すことがあるため、合計は出しません。金額は画像を文字認識して読み取り、検算が合うものを表示しています。原本で確認してください。
-      </p>
-      {money === null ? (
-        <p>未収集です。</p>
-      ) : money.length === 0 ? (
-        <p>該当する団体の報告書はありません。政治資金がないことを示すものではありません。</p>
-      ) : (
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr><th>団体(原本のPDF)</th><th>本年の収入</th><th>支出</th><th>個人の寄附</th><th>法人などの寄附</th><th>政治団体の寄附</th></tr>
-            </thead>
-            <tbody>
-              {money.map((f) => (
-                <tr key={f.url}>
-                  <td>
-                    <a href={f.url} rel="noreferrer">{f.name}</a>
-                    {f.members > 1 && <small> ほかの議員も関係する団体</small>}
-                  </td>
-                  <td>{yen(f.income)}</td><td>{yen(f.spending)}</td>
-                  <td>{yen(f.individual)}</td><td>{yen(f.corporate)}</td><td>{yen(f.political)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <p className="note">出典: 総務省「政治資金収支報告書」(令和8年11月27日公表)を加工して作成</p>
-
-      <h2>政治家の親族</h2>
-      {family.length === 0 ? (
-        <p>登録はありません。親族がいないことを示すものではありません。</p>
-      ) : (
+      <section className="card">
+        <h2>国会での発言</h2>
+        <p>{first} 〜 {last} の会議録を集計。</p>
         <table>
-          <thead><tr><th>続柄</th><th>氏名</th><th>肩書き</th><th>出典</th></tr></thead>
+          <thead><tr><th>立場</th><th>発言した会議数</th><th>発言回数</th><th>文字数</th></tr></thead>
           <tbody>
-            {family.map((r, i) => {
-              const current = everyone.find((x) => x.qid === r.qid);
+            {["質疑・討論など", "政府答弁", "議事運営"].map((category) => {
+              const a = speeches.find((x) => x.category === category);
               return (
-                <tr key={i}>
-                  <td>{r.kind}</td>
-                  <td>{current ? <Link href={`/members/${current.qid}/`} prefetch={false}>{r.name}</Link> : r.name}</td>
-                  <td>{r.note || "—"}</td>
-                  <td>
-                    {r.sources.map((s) => <a key={s.url} href={s.url}>{s.origin}</a>)}
-                    {!r.backed && <Unverified />}
-                  </td>
+                <tr key={category}>
+                  <td>{category}</td>
+                  <td>{a?.meetings ?? 0}</td>
+                  <td>{a?.speeches ?? 0}</td>
+                  <td>{(a?.chars ?? 0).toLocaleString("ja-JP")}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      )}
+        <p className="note">
+          参考: {m.house}の同じ会派({kaihaName(m.house, m.kaiha)}、{peers.size}人)の「質疑・討論など」の会議数は、中央値{peers.median}。
+          質問の機会は会派や役職で大きく異なります。出欠と国会外の活動は含みません。
+          記録がないことは、活動していないことを意味しません。
+        </p>
+        {meetings.length > 0 && (
+          <>
+            <h3>発言した会議(新しい順、10件まで)</h3>
+            <ul>
+              {meetings.map((x) => (
+                <li key={x.url + x.category}>{x.date} <a href={x.url}>{x.house} {x.name}</a>({x.category})</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>質問主意書(第221・222回国会)</h2>
+        {written.length === 0 ? <p>提出の記録はありません。</p> : (
+          <>
+            <p>{written.length}件</p>
+            <ul>
+              {written.map((q) => <li key={q.url}><a href={q.url}>第{q.session}回 {q.number}号 {q.title}</a></li>)}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>議員立法(第221・222回国会)</h2>
+        {proposed.length === 0 ? <p>提出者としての記録はありません。</p> : (
+          <ul>
+            {proposed.map((b) => (
+              <li key={b.url}><a href={b.url}>第{b.session}回 {b.number}号 {b.title}</a>({b.lead ? "筆頭提出者" : "提出者"})</li>
+            ))}
+          </ul>
+        )}
+        {m.house === "参議院" && <p className="note">参議院は公式ページに筆頭の発議者しか載らないため、共同発議は含みません。</p>}
+      </section>
+
+      <section className="card">
+        <h2>本会議の投票</h2>
+        {m.house === "衆議院" ? (
+          <p>衆議院は、議員ごとの賛否の記録を原則公開していません。</p>
+        ) : (
+          <>
+            <p>賛成 {ballotCount("賛成")}件 / 反対 {ballotCount("反対")}件 / 投票なし {ballotCount("投票なし")}件</p>
+            <p className="note">
+              参議院の押しボタン投票のみ。「投票なし」の理由は分かりません(欠席、棄権、病気、公務など。議長は原則として採決に加わりません)。
+            </p>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>政治資金(令和7年分)</h2>
+        <p className="note">
+          総務大臣に届け出た関係政治団体の収支報告書だけです。都道府県の選挙管理委員会に届け出た団体は含みません。
+          団体間で資金を移すことがあるため、合計は出しません。金額は画像を文字認識して読み取り、検算が合うものを表示しています。原本で確認してください。
+        </p>
+        {money === null ? (
+          <p>未収集です。</p>
+        ) : money.length === 0 ? (
+          <p>該当する団体の報告書はありません。政治資金がないことを示すものではありません。</p>
+        ) : (
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr><th>団体(原本のPDF)</th><th>本年の収入</th><th>支出</th><th>個人の寄附</th><th>法人などの寄附</th><th>政治団体の寄附</th></tr>
+              </thead>
+              <tbody>
+                {money.map((f) => (
+                  <tr key={f.url}>
+                    <td>
+                      <a href={f.url} rel="noreferrer">{f.name}</a>
+                      {f.members > 1 && <small> ほかの議員も関係する団体</small>}
+                    </td>
+                    <td>{yen(f.income)}</td><td>{yen(f.spending)}</td>
+                    <td>{yen(f.individual)}</td><td>{yen(f.corporate)}</td><td>{yen(f.political)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="note">出典: 総務省「政治資金収支報告書」(令和8年11月27日公表)を加工して作成</p>
+      </section>
+
+      <section className="card">
+        <h2>政治家の親族</h2>
+        {family.length === 0 ? (
+          <p>登録はありません。親族がいないことを示すものではありません。</p>
+        ) : (
+          <table>
+            <thead><tr><th>続柄</th><th>氏名</th><th>肩書き</th><th>出典</th></tr></thead>
+            <tbody>
+              {family.map((r, i) => {
+                const current = everyone.find((x) => x.qid === r.qid);
+                return (
+                  <tr key={i}>
+                    <td>{r.kind}</td>
+                    <td>{current ? <Link href={`/members/${current.qid}/`} prefetch={false}>{r.name}</Link> : r.name}</td>
+                    <td>{r.note || "—"}</td>
+                    <td>
+                      {r.sources.map((s) => <a key={s.url} href={s.url}>{s.origin}</a>)}
+                      {!r.backed && <Unverified />}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
     </>
   );
 }

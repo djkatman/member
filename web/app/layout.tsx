@@ -3,7 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "議員リレーション(試作)",
+  title: "議員カルテ(試作)",
   robots: { index: false, follow: false },
 };
 
@@ -12,7 +12,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="ja">
       <body>
         <header>
-          <Link href="/">議員リレーション</Link>
+          <Link href="/">議員カルテ</Link>
           <span>試作・非公開。内容は未検証の情報を含みます。</span>
         </header>
         <main>{children}</main>
