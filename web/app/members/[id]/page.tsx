@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activity, bills, facts, kaihaName, members, official, party, people, positions, peerMedian, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { activity, bills, elections, facts, funds, jiban, kaihaName, members, official, party, people, positions, peerMedian, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
 import Graph from "./graph.tsx";
 
@@ -11,6 +11,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   return { title: `${members().find((m) => m.qid === id)?.name} | 議員リレーション(試作)` };
 }
+
+const yen = (value: number | null) => (value === null ? "読み取れず" : `${value.toLocaleString("ja-JP")}円`);
 
 const Unverified = () => <span className="unverified">未確認</span>;
 
@@ -63,6 +65,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const written = questions(m.id);
   const proposed = bills(m.id);
   const ballots = votes(m.id);
+  const money = funds(m.id);
+  const results = elections(m.id);
+  const ground = jiban(m);
   const ballotCount = (choice: string) => ballots.find((b) => b.choice === choice)?.n ?? 0;
 
   return (
@@ -108,7 +113,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <dd>
           {posts.length === 0 ? "公式プロフィールから抜き出せる記載なし" : posts.map((x) => <div key={x.name}>{x.name}</div>)}
         </dd>
-        {["血液型", "公約", "公約達成状況"].map((label) => (
+        {["公約", "公約達成状況"].map((label) => (
           <div className="pair" key={label}><dt>{label}</dt><dd className="empty">未収集</dd></div>
         ))}
       </dl>
@@ -116,6 +121,45 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         出典: <a href={m.sourceUrl}>{m.house}の議員一覧</a>{m.asOf && `(${m.asOf}現在)`}
         {m.profileUrl && <> / <a href={m.profileUrl}>公式プロフィール(経歴の全文)</a></>}
       </p>
+
+      <h2>選挙の得票</h2>
+      {results.length === 0 ? (
+        <p>{m.house === "衆議院" ? "比例代表のみの当選で、個人の得票はありません。" : "該当する結果がありません。"}</p>
+      ) : (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr><th>選挙(原本)</th><th>区分</th><th>得票数</th><th>得票率</th><th>順位 / 候補者</th><th>当落</th></tr>
+            </thead>
+            <tbody>
+              {results.map((e) => (
+                <tr key={e.election + e.kind}>
+                  <td><a href={e.url} rel="noreferrer">{e.election}</a><small> {e.date.slice(0, 4)}年</small></td>
+                  <td>{e.kind === "比例代表" ? e.kind : e.district}</td>
+                  <td>{e.votes === null ? "特定枠(個人の得票なし)" : `${Math.floor(e.votes).toLocaleString("ja-JP")}票`}</td>
+                  <td>{e.votes !== null && e.total ? `${((e.votes / e.total) * 100).toFixed(1)}%` : "—"}</td>
+                  <td>{e.rank ? `${e.rank}位 / ${e.candidates}人(定数${e.seats})` : "—"}</td>
+                  <td>{e.won ? "当選" : m.house === "衆議院" ? "小選挙区で落選(比例で当選)" : "落選(のちに繰上当選)"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <h2>地盤の重なり</h2>
+      {ground.length === 0 ? (
+        <p>確認できた重なりはありません。ないことを示すものではありません。</p>
+      ) : (
+        <ul>
+          {ground.map((g) => (
+            <li key={g.kind + g.name}>
+              {g.kind}の{g.name}さんも{g.prefectures.join("・")}の選挙区の国会議員でした。{!g.backed && <Unverified />}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="note">先代の親族と同じ都道府県の選挙区かどうかだけを見ています。区割りは時代で変わり、後継指名や後援会の引き継ぎは確認していません。</p>
 
       <h2>関係図</h2>
       {/* 別の議員のページへ移ったとき、選択を親族に戻す */}
@@ -186,6 +230,38 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </p>
         </>
       )}
+
+      <h2>政治資金(令和7年分)</h2>
+      <p className="note">
+        総務大臣に届け出た関係政治団体の収支報告書だけです。都道府県の選挙管理委員会に届け出た団体は含みません。
+        団体間で資金を移すことがあるため、合計は出しません。金額は画像を文字認識して読み取り、検算が合うものを表示しています。原本で確認してください。
+      </p>
+      {money === null ? (
+        <p>未収集です。</p>
+      ) : money.length === 0 ? (
+        <p>該当する団体の報告書はありません。政治資金がないことを示すものではありません。</p>
+      ) : (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr><th>団体(原本のPDF)</th><th>本年の収入</th><th>支出</th><th>個人の寄附</th><th>法人などの寄附</th><th>政治団体の寄附</th></tr>
+            </thead>
+            <tbody>
+              {money.map((f) => (
+                <tr key={f.url}>
+                  <td>
+                    <a href={f.url} rel="noreferrer">{f.name}</a>
+                    {f.members > 1 && <small> ほかの議員も関係する団体</small>}
+                  </td>
+                  <td>{yen(f.income)}</td><td>{yen(f.spending)}</td>
+                  <td>{yen(f.individual)}</td><td>{yen(f.corporate)}</td><td>{yen(f.political)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="note">出典: 総務省「政治資金収支報告書」(令和8年11月27日公表)を加工して作成</p>
 
       <h2>政治家の親族</h2>
       {family.length === 0 ? (

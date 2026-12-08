@@ -19,3 +19,7 @@ dd { margin: 0; }
 .tabs button { font: inherit; padding: 0.2rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
 .tabs button[aria-pressed="true"] { font-weight: 700; border-color: currentColor; }
 .graph { height: 38rem; border: 1px solid var(--line); border-radius: 8px; }
+.badge { display: inline-block; margin: 0 0.4rem; padding: 0 0.4rem; border: 1px solid currentColor; border-radius: 4px; font-size: 0.75rem; white-space: nowrap; }
+.badge.unbacked { border-style: dashed; }
+.scroll { overflow-x: auto; }
+.scroll td + td, .scroll th + th { white-space: nowrap; text-align: right; }
