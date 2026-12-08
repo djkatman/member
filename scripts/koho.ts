@@ -113,6 +113,8 @@ const waiting = [...sites];
 await Promise.all(Array.from({ length: 6 }, async () => {
   for (let s = waiting.shift(); s; s = waiting.shift()) results.push(await crawl(s.name, s.url));
 }));
+// 終わった順ではなく一覧の順にそろえる(実行のたびに記録の並びが変わらないように)。
+results.sort((a, b) => sites.findIndex((s) => s.name === a.name) - sites.findIndex((s) => s.name === b.name));
 // PDF の題字を文字認識して、投票日と区を確かめる。違うものは載せない。
 const pdfs = new URL("data/raw/koho-pdf/", ROOT);
 mkdirSync(pdfs, { recursive: true });
