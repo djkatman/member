@@ -48,14 +48,29 @@ if (new Set(orgs.map((o) => o.url)).size !== linked.size) throw new Error("索�
 
 const db = new DatabaseSync(new URL("data/member.db", ROOT).pathname);
 const members = db
-  .prepare("SELECT p.id, p.name, p.legal_name legal, x.house FROM person p JOIN politician x ON x.person_id = p.id")
-  .all() as { id: number; name: string; legal: string | null; house: string }[];
-const unmatched = new Set<string>();
+  .prepare(`SELECT p.id, p.name, p.legal_name legal, x.house, f.other_terms otherHouse,
+            (SELECT group_concat(e.registered, '/') FROM election e WHERE e.person_id = p.id) registered
+            FROM person p JOIN politician x ON x.person_id = p.id LEFT JOIN profile f ON f.person_id = p.id`)
+  .all() as { id: number; name: string; legal: string | null; house: string; otherHouse: number | null; registered: string | null }[];
+// 索引の表記が名簿と違い、団体名(例: 三原じゅん子後援会)から同じ人と確認したもの。
+const ALIASES: Record<string, string[]> = {
+  "三原 じゅん子": ["三原順子"], "保岡 宏武": ["保岡広武"],
+};
+const keysOf = new Map(members.map((m) => [m.id, new Set([m.name, m.legal, ...(ALIASES[m.name] ?? []), ...(m.registered?.split("/") ?? [])].flatMap((n) => (n ? [key(n)] : [])))]));
+let unmatched = 0;
+const pending = new Set<string>();
 const matched = orgs.flatMap((o) => {
   const names = o.person.split(/[（(）)]/).map(key).filter(Boolean);
-  const found = members.filter((m) => m.house === o.house && names.some((n) => n === key(m.name) || (m.legal && n === key(m.legal))));
-  if (found.length === 1) return [{ ...o, id: found[0].id }];
-  unmatched.add(`${o.person.replace(/[（(].*/, "")}(${o.house})`);
+  const same = members.filter((m) => names.some((n) => keysOf.get(m.id)!.has(n)));
+  const here = same.filter((m) => m.house === o.house);
+  if (here.length === 1) return [{ ...o, id: here[0].id }];
+  // 院が違うのは、収支の年より後に院を移った場合。別人の資金を結び付けないよう、
+  // 公式プロフィールで両院の当選を確認できる場合だけ対応づける。
+  if (!here.length && same.length === 1) {
+    if (same[0].otherHouse) return [{ ...o, id: same[0].id }];
+    pending.add(`${same[0].name}(現在は${same[0].house}、団体の届出は${o.house})`);
+  }
+  unmatched++;
   return [];
 });
 
@@ -136,9 +151,13 @@ ${houses.join("\n")}
 
 検算が合っても、誤読の可能性は残る。公開前に原本と照合する。
 
-## 議員と対応づけられなかった氏名
+## 対応づけていない団体
 
-${[...unmatched].map((x) => "- " + x).join("\n") || "なし"}
+現職の議員と氏名が一致しない団体: ${unmatched}件(落選者、引退者、候補者などを含むと考えられる)
+
+同じ氏名の現職がいるが、院が違い、両院の当選を確認できないもの(人の確認が必要):
+
+${[...pending].map((x) => "- " + x).join("\n") || "なし"}
 `;
 writeFileSync(new URL("docs/finance.md", ROOT), report);
 console.log(report);
