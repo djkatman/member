@@ -98,7 +98,8 @@ db.exec(`
   DROP TABLE IF EXISTS election;
   CREATE TABLE election (
     person_id INTEGER NOT NULL REFERENCES person(id), election TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL,
-    district TEXT NOT NULL, votes REAL, total REAL, rank INTEGER, candidates INTEGER, seats INTEGER, won INTEGER NOT NULL,
+    district TEXT NOT NULL, registered TEXT, -- 届出上の氏名。照合用で、画面に表示しない
+    votes REAL, total REAL, rank INTEGER, candidates INTEGER, seats INTEGER, won INTEGER NOT NULL,
     source_id INTEGER NOT NULL REFERENCES source(id)
   );
 `);
@@ -106,11 +107,11 @@ const addSource = db.prepare(
   `INSERT INTO source (url, as_of, fetched_at) VALUES (?, ?, ?)
    ON CONFLICT(url) DO UPDATE SET as_of = excluded.as_of, fetched_at = excluded.fetched_at RETURNING id`,
 );
-const add = db.prepare("INSERT INTO election VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+const add = db.prepare("INSERT INTO election VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 const now = new Date().toISOString();
 const sources = new Map(results.map((r) => [r.file, addSource.get(`https://www.soumu.go.jp/main_content/${r.file}`, r.date, now)!.id as number]));
 for (const { member: m, source: s, candidate: c, total, rank } of rows) {
-  add.run(m.id, s.election, s.date, s.kind, c.district, c.votes, total, rank, s.list.filter((x) => x.district === c.district).length, c.seats, Number(c.won), sources.get(s.file)!);
+  add.run(m.id, s.election, s.date, s.kind, c.district, c.legal, c.votes, total, rank, s.list.filter((x) => x.district === c.district).length, c.seats, Number(c.won), sources.get(s.file)!);
 }
 db.exec("COMMIT");
 
