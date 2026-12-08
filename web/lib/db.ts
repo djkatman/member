@@ -2,8 +2,12 @@
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Person } from "./graph.ts";
+import type { Entry as KarteEntry } from "./karte.ts";
 import { districtPrefectures, overlaps, rosterPrefectures } from "./jiban.ts";
 import { type Entry, mergeRelatives } from "./relatives.ts";
+
+import { existsSync, readFileSync } from "node:fs";
+import { bulletinFor, parseRows, type Row as KohoRow } from "./koho.ts";
 
 let handle: DatabaseSync | undefined;
 const db = () => (handle ??= new DatabaseSync(path.join(process.cwd(), "../data/member.db"), { readOnly: true }));
@@ -51,16 +55,6 @@ export const recentMeetings = (id: number) =>
 
 export const period = () =>
   all<{ first: string; last: string }>("SELECT MIN(date) first, MAX(date) last FROM meeting")[0];
-
-// 比較の目安: 同じ院・同じ会派で、質疑・討論などの発言がある会議数の中央値
-export function peerMedian(house: string, kaiha: string) {
-  const counts = all<{ n: number }>(
-    `SELECT COUNT(a.meeting_id) n FROM politician x
-     LEFT JOIN activity a ON a.person_id = x.person_id AND a.category = '質疑・討論など'
-     WHERE x.house = ? AND x.kaiha = ? GROUP BY x.person_id ORDER BY n`, house, kaiha).map((r) => r.n);
-  const middle = (counts.length - 1) / 2;
-  return { size: counts.length, median: (counts[Math.floor(middle)] + counts[Math.ceil(middle)]) / 2 };
-}
 
 type Document = { session: number; number: number; title: string; url: string };
 
@@ -132,3 +126,53 @@ export function jiban(m: { id: number; district: string }) {
     prefectures: r.qid ? all<{ p: string }>("SELECT prefecture p FROM relative_district WHERE relative_qid = ?", r.qid).map((x) => x.p) : [],
   })));
 }
+
+// 議員カルテ(lib/karte.ts)に使う全現職の記録(ビルド中は一度だけ作る)
+let records: KarteEntry[] | undefined;
+export const karteEntries = () =>
+  (records ??= members().map((m) => {
+    const speeches = activity(m.id);
+    const of = (category: string) => speeches.find((a) => a.category === category)?.meetings ?? 0;
+    const ballots = votes(m.id);
+    const total = ballots.reduce((n, b) => n + b.n, 0);
+    const cast = ballots.filter((b) => b.choice !== "投票なし").reduce((n, b) => n + b.n, 0);
+    return {
+      id: m.id, house: m.house, kaiha: m.kaiha, officer: of("政府答弁") + of("議事運営") > 0,
+      questions: of("質疑・討論など"), written: questions(m.id).length, bills: bills(m.id).length,
+      voted: total ? Math.round((cast / total) * 1000) / 10 : null,
+    };
+  }));
+
+// 所属などの記録の積み重ね(scripts/history.ts)。current は、最新の確認日にもあった値。
+export type Spell = { field: string; value: string; first: string; last: string; current: number };
+let past: DatabaseSync | null | undefined;
+export function history(qid: string): Spell[] {
+  if (past === undefined) {
+    const file = path.join(process.cwd(), "../data/history.db");
+    past = existsSync(file) ? new DatabaseSync(file, { readOnly: true }) : null;
+  }
+  return (past?.prepare(`SELECT field, value, first_seen first, last_seen last,
+      last_seen = (SELECT MAX(date) FROM observed o WHERE o.field = spell.field) current
+    FROM spell WHERE key = ? ORDER BY field, first_seen`).all(qid) ?? []).map((row) => ({ ...row })) as Spell[];
+}
+
+// 直近の選挙の選挙公報(docs/koho.tsv)。null は収集前。
+let koho: KohoRow[] | null | undefined;
+export function bulletins(id: number) {
+  if (koho === undefined) {
+    const file = path.join(process.cwd(), "../docs/koho.tsv");
+    koho = existsSync(file) ? parseRows(readFileSync(file, "utf8")) : null;
+  }
+  return elections(id).flatMap((e) => bulletinFor(koho ?? [], e) ?? []);
+}
+
+// 顔写真(Wikimedia Commons)と公式サイト・SNS(Wikidata)。scripts/links.ts が作る。表がなければ空。
+const has = (table: string) => all("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", table).length > 0;
+export type Photo = { thumb: string; page: string; author: string; license: string; licenseUrl: string | null };
+export const photo = (id: number): Photo | undefined =>
+  has("photo") ? all<Photo>("SELECT thumb, page, author, license, license_url licenseUrl FROM photo WHERE person_id = ?", id)[0] : undefined;
+export const links = (id: number) =>
+  has("link")
+    ? all<{ kind: string; url: string }>(`SELECT kind, url FROM link WHERE person_id = ?
+        ORDER BY CASE kind WHEN '公式サイト' THEN 0 WHEN 'X' THEN 1 WHEN 'Instagram' THEN 2 WHEN 'Facebook' THEN 3 ELSE 4 END, url`, id)
+    : [];
