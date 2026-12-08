@@ -1,6 +1,7 @@
 // ビルド時に ../data/member.db を読む。本名(legal_name)は取り出さない。
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import type { Person } from "./graph.ts";
 import { type Entry, mergeRelatives } from "./relatives.ts";
 
 let handle: DatabaseSync | undefined;
@@ -72,12 +73,14 @@ export const bills = (id: number) =>
 export const votes = (id: number) =>
   all<{ choice: string; n: number }>("SELECT choice, COUNT(*) n FROM vote_record WHERE person_id = ? GROUP BY choice", id);
 
-export const kaihaName = (house: string, abbr: string) =>
-  all<{ name: string }>("SELECT name FROM kaiha WHERE house = ? AND abbr = ?", house, abbr)[0]?.name ?? abbr;
+export const kaihaName = (house: string, abbr: string) => {
+  const name = all<{ name: string }>("SELECT name FROM kaiha WHERE house = ? AND abbr = ?", house, abbr)[0]?.name ?? abbr;
+  return name === "各派に属しない議員" ? "無所属" : name; // 衆議院の表記にそろえる
+};
 
 export const party = (id: number) =>
-  all<{ name: string; footnote: number; matches: number | null; url: string }>(
-    "SELECT name, footnote, matches_kaiha matches, url FROM party JOIN source ON id = source_id WHERE person_id = ?", id)[0];
+  all<{ name: string; organizations: string; footnote: number; matches: number | null; url: string }>(
+    "SELECT name, organizations, footnote, matches_kaiha matches, url FROM party JOIN source ON id = source_id WHERE person_id = ?", id)[0];
 
 export type Official = {
   birthDate: string | null; birthplace: string | null; terms: number | null; otherTerms: number | null;
@@ -89,3 +92,12 @@ export const official = (id: number) =>
 
 export const positions = (id: number) =>
   all<{ kind: string; name: string; role: string }>("SELECT kind, name, role FROM position WHERE person_id = ?", id);
+
+// 関係図に使う全現職の情報(ビルド中は一度だけ作る)
+let everyone: Person[] | undefined;
+export const people = () =>
+  (everyone ??= members().map((m) => ({
+    qid: m.qid, name: m.name, house: m.house, district: m.district, birthplace: official(m.id)?.birthplace ?? null,
+    party: party(m.id)?.name ?? null,
+    relatives: relatives(m.id).map(({ name, kind, qid, backed }) => ({ name, kind, qid, backed })),
+  })));

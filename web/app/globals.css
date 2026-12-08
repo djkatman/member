@@ -15,3 +15,7 @@ dt { font-weight: 600; }
 dd { margin: 0; }
 .pair { display: contents; }
 .unverified { margin-left: 0.5rem; padding: 0 0.35rem; border: 1px solid #b7791f; border-radius: 4px; color: #b7791f; font-size: 0.75rem; white-space: nowrap; }
+.tabs { display: flex; gap: 0.5rem; }
+.tabs button { font: inherit; padding: 0.2rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.tabs button[aria-pressed="true"] { font-weight: 700; border-color: currentColor; }
+.graph { height: 38rem; border: 1px solid var(--line); border-radius: 8px; }
