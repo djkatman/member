@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Hereditary } from "../lib/hereditary.ts";
 
-type Row = { qid: string; name: string; kana: string; house: string; party: string; kaiha: string; district: string; relatives: number; hereditary: Hereditary | null; ground: string };
+type Row = { qid: string; name: string; kana: string; house: string; party: string; kaiha: string; district: string; relatives: number; hereditary: Hereditary | null; ground: string; photo: string };
 const compact = (s: string) => s.replace(/[\s　]/g, "");
 
 export default function List({ rows }: { rows: Row[] }) {
@@ -66,7 +66,9 @@ export default function List({ rows }: { rows: Row[] }) {
         <tbody>
           {shown.map((r) => (
             <tr key={r.qid}>
-              <td><Link href={`/members/${r.qid}/`} prefetch={false}>{r.name}</Link>
+              <td>
+                {r.photo ? <img className="avatar" src={r.photo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="avatar" aria-hidden="true" />}
+                <Link href={`/members/${r.qid}/`} prefetch={false}>{r.name}</Link>
                 {r.hereditary && (
                   <span className={r.hereditary.backed ? "badge" : "badge unbacked"} title={r.hereditary.basis}>世襲</span>
                 )}
@@ -82,7 +84,7 @@ export default function List({ rows }: { rows: Row[] }) {
         </tbody>
       </table>
       </div>
-      <p className="note">「—」は登録がないという意味で、親族がいないことを示すものではありません。</p>
+      <p className="note">「—」は登録がないという意味で、親族がいないことを示すものではありません。顔写真は Wikimedia Commons のもので、撮影者とライセンスは各議員のページにあります。</p>
     </>
   );
 }

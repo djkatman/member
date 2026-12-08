@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activity, bills, elections, facts, funds, jiban, kaihaName, members, official, party, people, positions, peerMedian, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { activity, bills, elections, facts, funds, jiban, kaihaName, members, official, party, people, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { karte, MIN_PEERS } from "../../../lib/karte.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
 import Graph from "./graph.tsx";
 
@@ -61,7 +62,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const speeches = activity(m.id);
   const meetings = recentMeetings(m.id);
   const { first, last } = period();
-  const peers = peerMedian(m.house, m.kaiha);
+  const campaign = bulletins(m.id);
+  const portrait = photo(m.id);
+  const accounts = links(m.id);
+  const everyEntry = karteEntries();
+  // 委員会は多いので、いまは外れたものだけを出す(現在のものは上の欄にある)。
+  const past = history(m.qid).filter((s) => s.field !== "委員会・役職" || !s.current);
+  const card = karte(everyEntry.find((e) => e.id === m.id)!, everyEntry);
   const written = questions(m.id);
   const proposed = bills(m.id);
   const ballots = votes(m.id);
@@ -74,7 +81,34 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <>
       <Link href="/" className="back">← 一覧へ</Link>
       <section className="card hero">
-        <h1>{m.name}<small>{m.kana}</small></h1>
+        <div className="profile-head">
+          <figure className="portrait">
+            {portrait ? (
+              <>
+                <img src={portrait.thumb} alt={`${m.name}の顔写真`} referrerPolicy="no-referrer" />
+                <figcaption>
+                  <a href={portrait.page}>写真</a>: {portrait.author} /{" "}
+                  {portrait.licenseUrl ? <a href={portrait.licenseUrl}>{portrait.license}</a> : portrait.license}
+                </figcaption>
+              </>
+            ) : (
+              <span className="no-photo">写真なし</span>
+            )}
+          </figure>
+          <div>
+            <h1>{m.name}<small>{m.kana}</small></h1>
+            {accounts.length > 0 && (
+              <>
+                <ul className="accounts">
+                  {accounts.map((a) => <li key={a.url}><a href={a.url} rel="noreferrer noopener" target="_blank">{a.kind}</a></li>)}
+                </ul>
+                <p className="note">
+                  リンクは <a href={`https://www.wikidata.org/wiki/${m.qid}`}>Wikidata</a> の登録です。本人の公式かは確認していません。<Unverified />
+                </p>
+              </>
+            )}
+          </div>
+        </div>
         <dl>
           <dt>院</dt><dd>{m.house}</dd>
           <dt>政党</dt>
@@ -114,13 +148,77 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <dd>
             {posts.length === 0 ? "公式プロフィールから抜き出せる記載なし" : posts.map((x) => <div key={x.name}>{x.name}</div>)}
           </dd>
-          {["公約", "公約達成状況"].map((label) => (
-            <div className="pair" key={label}><dt>{label}</dt><dd className="empty">未収集</dd></div>
-          ))}
+          <dt>公約</dt>
+          <dd className={campaign.length ? undefined : "empty"}>
+            {campaign.length === 0
+              ? "選挙公報の掲載ページを確認できていません(衆院の比例だけの当選者は、個人の公報がありません)"
+              : campaign.map((c) => (
+                  <div key={c.url}>
+                    <a href={c.url} rel="noreferrer">{c.label}</a>
+                    <span className="note">{c.direct ? "(PDF)" : "(掲載ページ)"}</span>
+                    {!c.confirmed && <span className="unverified">未確認</span>}
+                  </div>
+                ))}
+            {campaign.length > 0 && <div className="note">都道府県の選挙管理委員会が掲載する原文です。内容の抜き出しや評価はしていません。</div>}
+          </dd>
+          <div className="pair"><dt>公約達成状況</dt><dd className="empty">判定していません</dd></div>
         </dl>
         <p className="note">
           出典: <a href={m.sourceUrl}>{m.house}の議員一覧</a>{m.asOf && `(${m.asOf}現在)`}
           {m.profileUrl && <> / <a href={m.profileUrl}>公式プロフィール(経歴の全文)</a></>}
+        </p>
+      </section>
+
+      <section className="card">
+        <h2>所属などの記録</h2>
+        {past.length === 0 ? (
+          <p>まだ記録がありません。</p>
+        ) : (
+          <ul>
+            {past.map((s) => (
+              <li key={s.field + s.value + s.first}>
+                {s.field}: {s.field === "会派" ? kaihaName(m.house, s.value) : s.value}
+                <span className="note">({s.current ? `${s.first}から` : `${s.first}〜${s.last}`}確認)</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="note">
+          日付は、このサイトが公式サイトなどで確認した日です。就任や異動の日ではありません。記録を始める前の経歴は含みません。
+        </p>
+      </section>
+
+      <section className="card">
+        <h2>活動の記録</h2>
+        <p className="note">
+          第221・222回国会({first} 〜 {last})。点数や順位は付けません。比べる相手は、同じ院・同じ会派({kaihaName(m.house, m.kaiha)})で、
+          政府答弁や議事運営の発言がない人です({MIN_PEERS}人未満のときは比べません)。
+        </p>
+        {card.reason && <p>{card.reason}</p>}
+        <ul className="karte">
+          {card.indicators.map((i) => (
+            <li key={i.label}>
+              <span className="karte-label">{i.label}</span>
+              <strong>{i.value.toLocaleString("ja-JP")}<small>{i.unit}</small></strong>
+              {i.peers && (
+                <>
+                  <span className="range" aria-hidden="true">
+                    <span className="band" style={{ left: `${(i.peers.low / (i.peers.max || 1)) * 100}%`, width: `${((i.peers.high - i.peers.low) / (i.peers.max || 1)) * 100}%` }} />
+                    <span className="median" style={{ left: `${(i.peers.median / (i.peers.max || 1)) * 100}%` }} />
+                    <span className="dot" style={{ left: `${(i.value / (i.peers.max || 1)) * 100}%` }} />
+                  </span>
+                  <span className="note">
+                    同じ立場の{i.peers.size}人: 中央値 {+i.peers.median.toFixed(1)}{i.unit}、中ほど半分は {+i.peers.low.toFixed(1)}〜{+i.peers.high.toFixed(1)}{i.unit}
+                  </span>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="note">
+          図の丸が本人、帯が中ほど半分の範囲、縦線が中央値です。記録は活動の一部で、内容の質、地元活動、党内の仕事は表せません。
+          役職の有無は発言の種類からの推定です。期間の途中で就任した人は機会が少なくなります。
+          {m.house === "参議院" ? "参議院の議員立法は筆頭の発議者だけです。投票しなかった理由は分かりません。" : "衆議院は議員ごとの賛否が公開されていないため、投票の指標はありません。"}
         </p>
       </section>
 
@@ -193,8 +291,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </tbody>
         </table>
         <p className="note">
-          参考: {m.house}の同じ会派({kaihaName(m.house, m.kaiha)}、{peers.size}人)の「質疑・討論など」の会議数は、中央値{peers.median}。
-          質問の機会は会派や役職で大きく異なります。出欠と国会外の活動は含みません。
+          同じ立場の人との比較は、上の「活動の記録」にあります。質問の機会は会派や役職で大きく異なります。出欠と国会外の活動は含みません。
           記録がないことは、活動していないことを意味しません。
         </p>
         {meetings.length > 0 && (
