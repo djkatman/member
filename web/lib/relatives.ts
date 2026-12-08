@@ -5,6 +5,7 @@ export type Entry = {
   qid: string | null;
   note: string;
   origin: "Wikidata" | "Wikipedia";
+  diet: boolean; // 国会議員の経験がある
   backed: boolean; // Wikidata の出典、または Wikipedia の欄の脚注がある
   url: string;
 };
@@ -13,6 +14,7 @@ export type Relative = {
   kind: string;
   qid: string | null;
   note: string;
+  diet: boolean;
   backed: boolean;
   sources: { origin: Entry["origin"]; url: string }[];
 };
@@ -38,11 +40,12 @@ export function mergeRelatives(entries: Entry[]): Relative[] {
       (e.origin === "Wikidata" && samePerson.length === 1 ? samePerson[0] : undefined);
     const source = { origin: e.origin, url: e.url };
     if (!target) {
-      merged.push({ name: e.name, kind: e.kind, qid: e.qid, note: e.note, backed: e.backed, sources: [source] });
+      merged.push({ name: e.name, kind: e.kind, qid: e.qid, note: e.note, diet: e.diet, backed: e.backed, sources: [source] });
       continue;
     }
     target.qid ??= e.qid;
     target.backed ||= e.backed;
+    target.diet ||= e.diet;
     if (!target.sources.some((s) => s.url === e.url)) target.sources.push(source);
   }
   return merged;

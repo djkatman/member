@@ -2,6 +2,7 @@
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Person } from "./graph.ts";
+import { districtPrefectures, overlaps, rosterPrefectures } from "./jiban.ts";
 import { type Entry, mergeRelatives } from "./relatives.ts";
 
 let handle: DatabaseSync | undefined;
@@ -28,13 +29,13 @@ export const facts = (id: number) =>
 
 export function relatives(id: number) {
   const entries = [
-    ...all<Entry>(`SELECT v.name, r.kind, v.qid, '' note, 'Wikidata' origin, r.referenced backed, s.url
+    ...all<Entry>(`SELECT v.name, r.kind, v.qid, '' note, 'Wikidata' origin, v.diet, r.referenced backed, s.url
       FROM relation r JOIN relative v ON v.qid = r.relative_qid JOIN source s ON s.id = r.source_id
       WHERE r.person_id = ?`, id),
-    ...all<Entry>(`SELECT name, kind, relative_qid qid, note, 'Wikipedia' origin, footnote backed, s.url
+    ...all<Entry>(`SELECT name, kind, relative_qid qid, note, 'Wikipedia' origin, diet, footnote backed, s.url
       FROM wp_relation JOIN source s ON s.id = source_id WHERE person_id = ?`, id),
   ];
-  return mergeRelatives(entries.map((e) => ({ ...e, backed: Boolean(e.backed) })));
+  return mergeRelatives(entries.map((e) => ({ ...e, backed: Boolean(e.backed), diet: Boolean(e.diet) })));
 }
 
 export type Activity = { category: string; meetings: number; speeches: number; chars: number };
@@ -101,3 +102,33 @@ export const people = () =>
     party: party(m.id)?.name ?? null,
     relatives: relatives(m.id).map(({ name, kind, qid, backed }) => ({ name, kind, qid, backed })),
   })));
+
+// 政治資金収支報告書(scripts/finance.ts)。members は、その団体を挙げている現職の人数。
+export type Funds = {
+  name: string; url: string; year: number; members: number;
+  total: number | null; income: number | null; spending: number | null;
+  individual: number | null; corporate: number | null; political: number | null;
+};
+// 未収集(表がない)のときは null。
+export const funds = (id: number) =>
+  !all("SELECT 1 FROM sqlite_master WHERE name = 'finance_org'").length ? null : all<Funds>(`SELECT o.name, o.url, r.year, r.total, r.income, r.spending, r.individual, r.corporate, r.political,
+              (SELECT count(*) FROM finance_org x WHERE x.url = o.url) members
+              FROM finance_org o JOIN finance_report r ON r.url = o.url WHERE o.person_id = ? ORDER BY o.name`, id);
+
+// 直近の国政選挙の得票(scripts/election.ts)
+export type Result = {
+  election: string; date: string; kind: string; district: string; votes: number | null; total: number | null;
+  rank: number | null; candidates: number; seats: number; won: number; url: string;
+};
+export const elections = (id: number) =>
+  all<Result>(`SELECT e.election, e.date, e.kind, e.district, e.votes, e.total, e.rank, e.candidates, e.seats, e.won, s.url
+               FROM election e JOIN source s ON s.id = e.source_id WHERE e.person_id = ? ORDER BY e.date DESC`, id);
+
+// 先代の親族と同じ都道府県の選挙区(scripts/district.ts)
+export function jiban(m: { id: number; district: string }) {
+  const own = [...rosterPrefectures(m.district), ...elections(m.id).filter((e) => e.kind !== "比例代表").flatMap((e) => districtPrefectures(e.district))];
+  return overlaps(own, relatives(m.id).map((r) => ({
+    ...r,
+    prefectures: r.qid ? all<{ p: string }>("SELECT prefecture p FROM relative_district WHERE relative_qid = ?", r.qid).map((x) => x.p) : [],
+  })));
+}

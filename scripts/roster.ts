@@ -157,6 +157,10 @@ db.exec(`
   DROP TABLE IF EXISTS relative;
   DROP TABLE IF EXISTS fact;
   DROP TABLE IF EXISTS wikidata_match;
+  DROP TABLE IF EXISTS finance_org;
+  DROP TABLE IF EXISTS finance_report;
+  DROP TABLE IF EXISTS election;
+  DROP TABLE IF EXISTS relative_district;
   DROP TABLE IF EXISTS profile;
   DROP TABLE IF EXISTS position;
   DROP TABLE IF EXISTS party;

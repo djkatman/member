@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import type { Hereditary } from "../lib/hereditary.ts";
 
-type Row = { qid: string; name: string; kana: string; house: string; party: string; kaiha: string; district: string; relatives: number };
+type Row = { qid: string; name: string; kana: string; house: string; party: string; kaiha: string; district: string; relatives: number; hereditary: Hereditary | null; ground: string };
 const compact = (s: string) => s.replace(/[\s　]/g, "");
 
 export default function List({ rows }: { rows: Row[] }) {
@@ -48,13 +49,24 @@ export default function List({ rows }: { rows: Row[] }) {
           政治家の親族の登録あり
         </label>
       </div>
-      <p>{shown.length}人 / {rows.length}人</p>
+      <p>{shown.length}人 / {rows.length}人(うち世襲 {shown.filter((r) => r.hereditary).length}人、同地盤 {shown.filter((r) => r.ground).length}人)</p>
+      <p className="note">
+        <span className="badge">世襲</span> 父母か祖父母が国会議員だった人。義理の関係や伯父叔父は含みません。
+        <span className="badge unbacked">世襲</span> 点線は出典・脚注を確認できていないもの。
+        <span className="badge">同地盤</span> 先代の親族の国会議員と同じ都道府県の選挙区。
+        登録漏れがあるため、バッジがないことは世襲でないことを示しません。
+      </p>
       <table>
         <thead><tr><th>氏名</th><th>院</th><th>政党</th><th>会派</th><th>選挙区</th><th>親族の登録</th></tr></thead>
         <tbody>
           {shown.map((r) => (
             <tr key={r.qid}>
-              <td><Link href={`/members/${r.qid}/`} prefetch={false}>{r.name}</Link><small>{r.kana}</small></td>
+              <td><Link href={`/members/${r.qid}/`} prefetch={false}>{r.name}</Link>
+                {r.hereditary && (
+                  <span className={r.hereditary.backed ? "badge" : "badge unbacked"} title={r.hereditary.basis}>世襲</span>
+                )}
+                {r.ground && <span className="badge" title={r.ground}>同地盤</span>}
+                <small>{r.kana}</small></td>
               <td>{r.house}</td>
               <td>{r.party || "未登録"}</td>
               <td>{r.kaiha}</td>

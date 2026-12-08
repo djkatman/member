@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { type Entry, mergeRelatives } from "./relatives.ts";
 
 const entry = (name: string, kind: string, origin: Entry["origin"], qid: string | null = null): Entry => ({
-  name, kind, qid, origin, note: "", backed: false, url: `${origin}:${name}:${kind}`,
+  name, kind, qid, origin, note: "", diet: false, backed: false, url: `${origin}:${name}:${kind}`,
 });
 
 test("2つの情報源の同じ人物をまとめ、具体的な続柄を残す", () => {
