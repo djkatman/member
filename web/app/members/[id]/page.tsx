@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activity, bills, facts, kaihaName, members, official, party, positions, peerMedian, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { activity, bills, facts, kaihaName, members, official, party, people, positions, peerMedian, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { familyView, partyView, regionView } from "../../../lib/graph.ts";
+import Graph from "./graph.tsx";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => members().map((m) => ({ id: m.qid }));
@@ -45,6 +47,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!m) notFound();
   const found = facts(m.id);
   const belongs = party(m.id);
+  const all = people();
+  const center = all.find((x) => x.qid === m.qid)!;
+  const views = [familyView(center, all), partyView(center, all), regionView(center, all)];
   const profile = official(m.id);
   const held = positions(m.id);
   const committees = held.filter((x) => x.kind === "委員会");
@@ -76,6 +81,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </>
           ) : "未登録"}
         </dd>
+        {belongs?.organizations && <><dt>政治団体</dt><dd>{belongs.organizations}</dd></>}
         <dt>会派</dt><dd>{kaihaName(m.house, m.kaiha)}</dd>
         <dt>選挙区</dt><dd>{m.district}</dd>
         <dt>当選回数</dt>
@@ -110,6 +116,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         出典: <a href={m.sourceUrl}>{m.house}の議員一覧</a>{m.asOf && `(${m.asOf}現在)`}
         {m.profileUrl && <> / <a href={m.profileUrl}>公式プロフィール(経歴の全文)</a></>}
       </p>
+
+      <h2>関係図</h2>
+      {/* 別の議員のページへ移ったとき、選択を親族に戻す */}
+      <Graph key={m.qid} views={views} />
 
       <h2>国会での発言</h2>
       <p>{first} 〜 {last} の会議録を集計。</p>

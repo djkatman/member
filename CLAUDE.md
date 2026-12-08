@@ -20,7 +20,7 @@
 ## 現状
 
 国会議員版の試作中。計画は `docs/plan.md`、情報源の利用条件は `docs/sources.md`。
-段階4(親族)まで実施。親族は Wikidata と Wikipedia の2系統(合算は `docs/family-combined.md`、確認状況は `docs/family-check.md`)。段階5(一覧と詳細の画面、`web/`)まで完了。段階7(国会の発言の集計、`docs/activity.md`)も完了。質問主意書・議員立法・参議院の投票も追加済み(`docs/activity-diet.md`)。残りは段階6(関係図)と段階8(評価)。人が確認した紐付けは `docs/manual-matches.tsv`、充足率は `docs/coverage.md`(自動生成)。
+段階4(親族)まで実施。親族は Wikidata と Wikipedia の2系統(合算は `docs/family-combined.md`、確認状況は `docs/family-check.md`)。段階5(一覧と詳細の画面、`web/`)まで完了。段階7(国会の発言の集計、`docs/activity.md`)も完了。質問主意書・議員立法・参議院の投票も追加済み(`docs/activity-diet.md`)。段階6(詳細ページの関係図、`web/lib/graph.ts`)も完了。残りは段階8(評価)。人が確認した紐付けは `docs/manual-matches.tsv`、充足率は `docs/coverage.md`(自動生成)。
 
 ## コマンド
 
@@ -41,7 +41,7 @@ Web(`web/` で実行。Next.js の静的出力で、ビルド時に `data/member
 - `npm run build` : `web/out/` を生成する
 - `npm run preview` : http://127.0.0.1:4173 で確認する(先にビルドする)
 - `npm run dev` : 開発サーバー
-- `npm test` : 親族情報をまとめる処理のテスト
+- `npm test` : 親族の統合・読み取り・関係図などのテスト
 
 画面のルール: 発言数で点数や順位を付けない。 本名と Wikidata の政党は表示しない(政党は Wikipedia の「所属政党」欄、`docs/party.md`)。出典・脚注のない値には「未確認」を付ける。
 `web/out/` は非公開(公開前の確認事項は `docs/sources.md`)。
