@@ -1,0 +1,8 @@
+# 取得した原本と生成物(公式サイトの内容は再配布しない)
+data/
+node_modules/
+.next/
+web/out/
+web/.next/
+web/next-env.d.ts
+*.tsbuildinfo
