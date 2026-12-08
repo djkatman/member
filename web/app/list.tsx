@@ -28,7 +28,7 @@ export default function List({ rows }: { rows: Row[] }) {
   return (
     <>
       <h1>国会議員一覧</h1>
-      <div className="filters">
+      <div className="card filters">
         <input type="search" aria-label="検索" placeholder="氏名・かな・選挙区" value={query}
           onChange={(e) => setQuery(e.target.value)} />
         <select aria-label="院" value={house} onChange={(e) => { setHouse(e.target.value); setKaiha(""); setParty(""); }}>
@@ -49,13 +49,18 @@ export default function List({ rows }: { rows: Row[] }) {
           政治家の親族の登録あり
         </label>
       </div>
-      <p>{shown.length}人 / {rows.length}人(うち世襲 {shown.filter((r) => r.hereditary).length}人、同地盤 {shown.filter((r) => r.ground).length}人)</p>
-      <p className="note">
+      <ul className="stats">
+        <li><span>表示 / 全体</span><strong>{shown.length}</strong> / {rows.length}人</li>
+        <li><span>世襲</span><strong>{shown.filter((r) => r.hereditary).length}</strong> 人</li>
+        <li><span>同地盤</span><strong>{shown.filter((r) => r.ground).length}</strong> 人</li>
+      </ul>
+      <p className="note legend">
         <span className="badge">世襲</span> 父母か祖父母が国会議員だった人。義理の関係や伯父叔父は含みません。
         <span className="badge unbacked">世襲</span> 点線は出典・脚注を確認できていないもの。
         <span className="badge">同地盤</span> 先代の親族の国会議員と同じ都道府県の選挙区。
         登録漏れがあるため、バッジがないことは世襲でないことを示しません。
       </p>
+      <div className="card list">
       <table>
         <thead><tr><th>氏名</th><th>院</th><th>政党</th><th>会派</th><th>選挙区</th><th>親族の登録</th></tr></thead>
         <tbody>
@@ -76,6 +81,7 @@ export default function List({ rows }: { rows: Row[] }) {
           ))}
         </tbody>
       </table>
+      </div>
       <p className="note">「—」は登録がないという意味で、親族がいないことを示すものではありません。</p>
     </>
   );

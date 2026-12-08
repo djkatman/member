@@ -3,6 +3,7 @@
 // 使うのは続柄と氏名などの事実だけ。出典には取得した版の URL を残す。
 import { writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { type Entry, entries } from "./family-parse.ts";
 import { ROOT, sparql } from "./lib.ts";
 import { batches, field, memberArticles, permalink } from "./wikipedia.ts";
 
@@ -10,52 +11,6 @@ const db = new DatabaseSync(new URL("data/member.db", ROOT).pathname);
 const members = db
   .prepare("SELECT m.person_id id, m.qid, p.name FROM wikidata_match m JOIN person p ON p.id = m.person_id ORDER BY m.qid")
   .all() as { id: number; qid: string; name: string }[];
-
-const KIN = /父|母|おじ|おば|兄|弟|姉|妹|夫|妻|子|男|女|甥|姪|孫|従|いとこ|はとこ|義|養|婿|嫁|舅|姑|親戚|遠縁|配偶者/;
-type Entry = { kind: string; name: string; note: string; link: string | null; footnote: number };
-
-function entries(value: string): { parsed: Entry[]; unparsed: string[] } {
-  const links = new Map<string, string>();
-  const flat = value
-    .replace(/\{\{仮リンク\|([^|}]+)[^}]*\}\}/g, "$1")
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_, target, label) => {
-      const shown = (label || target).replace(/ \(.*\)$/, "");
-      links.set(shown.replace(/[\s　]/g, ""), target.split("#")[0]);
-      return shown;
-    })
-    .replace(/\{\{(?:nowrap|small|smaller)\|([^{}]*)\}\}/gi, "$1")
-    .replace(/\{\{(?:plainlist|flatlist|ubl|unbulleted list|hlist)\s*\|/gi, "\n")
-    .replace(/<br[^>]*>|<\/?li>|\|/gi, "\n")
-    .replace(/\{\{|\}\}|<[^>]+>|'''?|&nbsp;/g, "");
-  const parsed: Entry[] = [];
-  const unparsed: string[] = [];
-  for (const raw of flat.split("\n")) {
-    const footnote = Number(raw.includes("※"));
-    const line = raw
-      .replace(/※/g, "")
-      .replace(/^[\s*#:;・]+/, "")
-      .replace(/^([^（(・：:]+)[（(](父方|母方)[）)]/, "$2$1") // 「祖父（母方）・氏名」の形式
-      .trim();
-    if (!line) continue;
-    const paren = line.match(/^(.*?)[（(](.*)[）)]/);
-    const head = (paren ? paren[1] : line).trim();
-    const inside = paren ? paren[2] : "";
-    let kind = "", name = "", note = inside;
-    // 空白区切りは姓名の区切りと紛らわしいため、続柄の語と完全に一致する場合だけ認める。
-    const before =
-      head.match(/^([^・：:]{1,15})[・：:]\s*(.+)$/) ??
-      head.match(/^((?:父方|母方)?の?(?:高|曾|曽|大|義)?(?:祖父|祖母|伯父|叔父|伯母|叔母|父|母|兄|弟|姉|妹))[\s　]+(.+)$/);
-    const first = inside.split(/[、,・]/)[0];
-    if (before && KIN.test(before[1])) [, kind, name] = before;
-    else if (paren && first.length <= 12 && KIN.test(first) && !/大臣|議員|知事|長$/.test(first)) {
-      kind = first; name = head; note = inside.slice(first.length + 1);
-    }
-    name = name.replace(/[\s　]/g, "");
-    if (!kind || !name || name.length > 15) { unparsed.push(line); continue; }
-    parsed.push({ kind: kind.trim(), name, note, link: links.get(name) ?? null, footnote });
-  }
-  return { parsed, unparsed };
-}
 
 type Found = Entry & { person: number; revision: number; title: string };
 const found: Found[] = [];
