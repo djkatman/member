@@ -42,3 +42,10 @@
 ## 公開(2026-12-22)
 - https://giin-karte.djkatman.workers.dev で一般公開した(noindex)。「公開前に必要な対応」は未完了のまま、利用者がリスクを承知して公開した。
 - 更新は `web/` で `npm run build` の後に `npx wrangler deploy`。
+
+## 両院へのリンクの連絡(2026-12-22)
+- 衆議院(webmaster@shugiin.go.jp)と参議院(webmaster@sangiin.go.jp)に、利用者がメールを送った。返信は未確認。
+- [衆議院の条件](https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/link.html): リンクは原則自由。名称とリンク元 URL を連絡する。
+- [参議院の条件](https://www.sangiin.go.jp/jpn/footer/riyou.html): 名称、URL、申請者などを明記して連絡する。
+- 両院ともトップページへのリンクを求めているが、このサイトは出典として個別のページにもリンクしている。
+- この連絡はリンクについてのもので、データの再掲載の確認は別に必要。
