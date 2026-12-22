@@ -22,7 +22,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             この部分は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a> で利用できます。出典の版は各議員のページのリンクから確認できます。
           </p>
           <p>
-            誤りの報告は <a href="https://github.com/djkatman/member/issues">GitHub の Issues</a> へ(GitHub アカウントが必要で、内容は公開されます)。
+            誤りの報告は <a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ(GitHub アカウントが必要で、内容は公開されます)。
           </p>
         </footer>
       </body>
