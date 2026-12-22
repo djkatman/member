@@ -1,0 +1,5 @@
+{
+  "name": "giin-karte",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" }
+}

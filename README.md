@@ -2,7 +2,13 @@
 
 国会議員の公開情報を集め、議員どうしの関係や活動の記録を調べられる Web アプリの試作です。
 
-**試作の段階で、内容は未検証の情報を含みます。** 生成した画面(`web/out/`)は公開していません。
+**試作の段階で、内容は未検証の情報を含みます。** 画面は https://giin-karte.djkatman.workers.dev で公開しています(検索エンジンには登録しない設定)。誤りは [Issues](https://github.com/djkatman/member/issues) で受け付けます。
+
+## 確認に協力する
+
+内容が正しいかを確かめる作業を手伝ってくれる方を募っています。公開中の画面を見て、誤りがあれば根拠となる出典を添えて [Issues](https://github.com/djkatman/member/issues) で知らせてください(GitHub アカウントが必要で、内容は公開されます)。公人でない家族の個人情報は書かないでください。
+
+分担して確認するときの根拠の基準と進め方は [`docs/kakunin.md`](docs/kakunin.md) にまとめています。
 
 ## できること
 
@@ -66,6 +72,24 @@ cd web && npm run preview         # http://127.0.0.1:4173
 
 テストは `cd web && npm test` で実行します。
 
+### 確認用の一覧表
+
+```sh
+node scripts/check-list.ts        # data/check/check-list.csv を作る
+```
+
+人が確認する項目(親族、顔写真、政治資金)を優先度順に書き出します。記入した結果を上書きしないように、ファイルがすでにある場合は中止します。
+
+### 公開中の画面の更新
+
+Cloudflare Workers で静的ファイルを配信しています(設定は `web/wrangler.jsonc`)。自動では更新されません。
+
+```sh
+cd web
+npx wrangler login                # 初回だけ
+npm run build && npx wrangler deploy
+```
+
 ## 構成
 
 | 場所 | 内容 |
@@ -87,7 +111,7 @@ cd web && npm run preview         # http://127.0.0.1:4173
 | [総務省](https://www.soumu.go.jp/senkyo/) | 選挙結果、政治資金収支報告書を加工して作成 |
 | 都道府県の選挙管理委員会 | 選挙公報へのリンク |
 
-利用条件と、公開前に必要な確認は [`docs/sources.md`](docs/sources.md) にまとめています。
+利用条件は [`docs/sources.md`](docs/sources.md) にまとめています。衆参のデータの再掲載や CC BY-SA の扱いの確認、両院へのリンクの申請・連絡は、まだ済んでいません。
 
 ## 限界
 
@@ -97,5 +121,3 @@ cd web && npm run preview         # http://127.0.0.1:4173
 - **選挙公報**: 自動の巡回で探しているため、見つかっていない都道府県があります([`docs/koho.md`](docs/koho.md))。リンクがないことは、公報がないことを示しません。衆議院の比例だけの当選者には、個人の公報がありません。
 - **顔写真・SNS**: 写真がない議員がいて、政党によって掲載率に差があります。写真の人物と、SNS が本人の公式かは確認していません。
 - **選挙結果**: 補欠選挙と繰上当選は取り込んでいません。
-
-誤りを見つけた場合は、根拠となる出典を添えて Issue で知らせてください。
