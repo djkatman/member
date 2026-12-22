@@ -1,4 +1,4 @@
-// ビルド時に ../data/member.db を読む。本名(legal_name)は取り出さない。
+// ビルド時に ../data/member.db を読む(DATA_DIR で場所を変えられる。CI は ../public-data)。本名(legal_name)は取り出さない。
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Person } from "./graph.ts";
@@ -10,7 +10,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { bulletinFor, parseRows, type Row as KohoRow } from "./koho.ts";
 
 let handle: DatabaseSync | undefined;
-const db = () => (handle ??= new DatabaseSync(path.join(process.cwd(), "../data/member.db"), { readOnly: true }));
+const dataFile = (name: string) => path.resolve(process.cwd(), process.env.DATA_DIR ?? "../data", name);
+const db = () => (handle ??= new DatabaseSync(dataFile("member.db"), { readOnly: true }));
 const all = <T>(sql: string, ...args: (string | number)[]) =>
   db().prepare(sql).all(...args).map((row) => ({ ...row })) as T[];
 
@@ -148,7 +149,7 @@ export type Spell = { field: string; value: string; first: string; last: string;
 let past: DatabaseSync | null | undefined;
 export function history(qid: string): Spell[] {
   if (past === undefined) {
-    const file = path.join(process.cwd(), "../data/history.db");
+    const file = dataFile("history.db");
     past = existsSync(file) ? new DatabaseSync(file, { readOnly: true }) : null;
   }
   return (past?.prepare(`SELECT field, value, first_seen first, last_seen last,
