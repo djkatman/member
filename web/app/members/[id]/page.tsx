@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activity, bills, elections, facts, funds, jiban, kaihaName, members, official, party, people, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
 import { karte, MIN_PEERS } from "../../../lib/karte.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
 import Graph from "./graph.tsx";
@@ -38,7 +38,7 @@ function FactValue({ fact }: { fact?: Fact }) {
   if (!fact) return <>未登録</>;
   return (
     <>
-      {fact.value} <a href={fact.url}>Wikidata</a> {!fact.referenced && <Unverified />}
+      {fact.value} <a href={fact.url}>{corrected(fact.url) ? "訂正の根拠" : "Wikidata"}</a> {!fact.referenced && <Unverified />}
     </>
   );
 }
@@ -115,7 +115,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <dd>
             {belongs ? (
               <>
-                {belongs.name} <a href={belongs.url}>Wikipedia</a>
+                {belongs.name} <a href={belongs.url}>{corrected(belongs.url) ? "訂正の根拠" : "Wikipedia"}</a>
                 {belongs.matches === 0 && <span className="note"> 会派と異なります</span>}
                 {!belongs.footnote && belongs.matches !== 1 && <Unverified />}
               </>

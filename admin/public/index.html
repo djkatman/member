@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>議員カルテ 管理</title>
+  <style>
+    body { font: 15px/1.6 system-ui, sans-serif; max-width: 60rem; margin: 0 auto; padding: 1rem; }
+    label { display: block; margin: .5rem 0; }
+    input:not([type=checkbox]), select, textarea { width: 100%; box-sizing: border-box; padding: .35rem; font: inherit; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border-bottom: 1px solid #ccc; padding: .3rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    tr.revoked { color: #888; text-decoration: line-through; }
+    #message { color: #b00; min-height: 1.6em; }
+  </style>
+</head>
+<body>
+  <h1>議員カルテ 管理</h1>
+  <p>訂正は公開サイトの次の更新で反映されます。根拠の URL は公開されます。メモは公開されません。</p>
+  <label>議員(氏名かかなで検索)<input id="search" autocomplete="off"></label>
+  <label><select id="member" size="6"></select></label>
+  <h2>いまの値</h2>
+  <table id="current"></table>
+  <h2 id="heading">訂正を追加</h2>
+  <form id="form">
+    <label>項目<select name="field"></select></label>
+    <label>操作<select name="action"></select></label>
+    <label>値(親族は氏名、リンクは URL。写真の非表示は空欄)<input name="value"></label>
+    <label>続柄(親族)またはリンクの種類<input name="kind" list="kinds"></label>
+    <datalist id="kinds"></datalist>
+    <label><input type="checkbox" name="diet"> 親族は国会議員の経験がある</label>
+    <label>根拠の URL(必須)<input name="url" type="url" required></label>
+    <label>メモ<textarea name="note"></textarea></label>
+    <button>保存</button> <button type="button" id="cancel">入力を消す</button>
+  </form>
+  <p id="message" role="alert"></p>
+  <h2>この議員の訂正</h2>
+  <table id="list"></table>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
