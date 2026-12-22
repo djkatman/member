@@ -127,7 +127,7 @@ npm run build && npx wrangler deploy
 | [総務省](https://www.soumu.go.jp/senkyo/) | 選挙結果、政治資金収支報告書を加工して作成 |
 | 都道府県の選挙管理委員会 | 選挙公報へのリンク |
 
-利用条件は [`docs/sources.md`](docs/sources.md) にまとめています。衆参のデータの再掲載や CC BY-SA の扱いの確認、両院へのリンクの申請・連絡は、まだ済んでいません。
+利用条件は [`docs/sources.md`](docs/sources.md) にまとめています。衆参のデータの再掲載や CC BY-SA の扱いの確認は、まだ済んでいません。両院へのリンクの連絡は、2026-12-22 に送りました。
 
 ## 限界
 
