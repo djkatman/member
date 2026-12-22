@@ -2,7 +2,7 @@
 
 国会議員の公開情報を集め、議員どうしの関係や活動の記録を調べられる Web アプリの試作です。
 
-**試作の段階で、内容は未検証の情報を含みます。** 画面は https://giin-karte.djkatman.workers.dev で公開しています(検索エンジンには登録しない設定)。誤りは [Issues](https://github.com/djkatman/member/issues) で受け付けます。
+**試作の段階で、内容は未検証の情報を含みます。** 画面は https://giin-karte.djkatman.workers.dev で公開しています(検索エンジンには登録しない設定)。誤りは [報告フォーム](https://github.com/djkatman/member/issues/new?template=correction.yml)(GitHub の Issues)で受け付けます。
 
 ## 確認に協力する
 

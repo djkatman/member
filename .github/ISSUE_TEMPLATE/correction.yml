@@ -1,0 +1,63 @@
+name: 誤りの報告
+description: 掲載している議員の情報の誤りを知らせる
+title: "[訂正] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        入力した内容は **誰でも読めます**。公人でない家族(特に未成年者)の個人情報や、あなた自身の連絡先は書かないでください。
+  - type: input
+    id: member
+    attributes:
+      label: 議員名
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: ページの URL
+      placeholder: https://giin-karte.djkatman.workers.dev/members/Q…/
+  - type: dropdown
+    id: field
+    attributes:
+      label: 項目
+      options:
+        - 親族
+        - 生年月日
+        - 出生地
+        - 政党
+        - 顔写真
+        - 公式サイト・SNS
+        - 政治資金
+        - 選挙の結果
+        - 国会での活動
+        - その他
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: 誤っている内容
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: 正しい内容
+      description: 分からない場合は「分からない」と書いてください。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 根拠の URL
+      description: 本人や政党の公式サイト、国会の記録、報道など。Wikipedia だけでは確認できたことにしません。
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 確認
+      options:
+        - label: 公人でない家族の個人情報を含んでいません
+          required: true
