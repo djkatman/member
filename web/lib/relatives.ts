@@ -4,7 +4,7 @@ export type Entry = {
   kind: string;
   qid: string | null;
   note: string;
-  origin: "Wikidata" | "Wikipedia";
+  origin: "Wikidata" | "Wikipedia" | "訂正"; // 訂正は管理画面で人が直した値
   diet: boolean; // 国会議員の経験がある
   backed: boolean; // Wikidata の出典、または Wikipedia の欄の脚注がある
   url: string;
@@ -20,7 +20,7 @@ export type Relative = {
 };
 
 const compact = (s: string) => s.replace(/[\s　]/g, "");
-const sameKind = (a: string, b: string) =>
+export const sameKind = (a: string, b: string) =>
   a === b ||
   (a === "祖父母" && /^(父方|母方|外)?の?祖(父|母)$/.test(b)) ||
   (a === "親" && /^(父|母)$/.test(b)) ||
