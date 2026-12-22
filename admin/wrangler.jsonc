@@ -7,5 +7,5 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [{ "binding": "DB", "database_name": "giin-karte", "database_id": "9c2008ce-e3ec-4a93-91a9-2d52d1744f9a" }],
   // Access を設定したあとに記入する。空の間は誰も使えない。
-  "vars": { "TEAM_DOMAIN": "", "POLICY_AUD": "" }
+  "vars": { "TEAM_DOMAIN": "apex-gallery-pages.cloudflareaccess.com", "POLICY_AUD": "0320891b93b0f6d0e07fd355412b4fb3d10a698a4db47ba5962e319a2e54857e" }
 }
