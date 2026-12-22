@@ -90,6 +90,7 @@ node scripts/export-public.ts     # data/ から public-data/ を作る(本名�
 
 main に入ると Cloudflare にも公開します。リポジトリの Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を登録するまでは、公開の手順は飛ばします。
 
+### 公開中の画面の更新
 
 Cloudflare Workers で静的ファイルを配信しています(設定は `web/wrangler.jsonc`)。手元から公開する場合は次のとおりです。
 
