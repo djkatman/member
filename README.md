@@ -49,7 +49,7 @@
 - macOS と `swiftc`(政治資金、選挙結果、選挙公報の読み取りに、PDFKit と Vision を使う)
 - `unzip`、`python3`(確認用のサーバー)
 
-データはリポジトリに含まれません。最初に収集が必要です。
+収集したデータ(`data/`)はリポジトリに含まれません。最初に収集が必要です。
 
 ```sh
 cd web && npm install && cd ..
@@ -80,9 +80,18 @@ node scripts/check-list.ts        # data/check/check-list.csv を作る
 
 人が確認する項目(親族、顔写真、政治資金)を優先度順に書き出します。記入した結果を上書きしないように、ファイルがすでにある場合は中止します。
 
-### 公開中の画面の更新
+### CI と公開用データベース
 
-Cloudflare Workers で静的ファイルを配信しています(設定は `web/wrangler.jsonc`)。自動では更新されません。
+GitHub Actions(`.github/workflows/ci.yml`)が、プルリクエストと main への push でテスト、ビルド、型の検査を実行します。ビルドには `public-data/` の公開用データベースを使います。データを取り込み直したら、作り直してコミットしてください。
+
+```sh
+node scripts/export-public.ts     # data/ から public-data/ を作る(本名の列と画面で使わない値を除く)
+```
+
+main に入ると Cloudflare にも公開します。リポジトリの Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を登録するまでは、公開の手順は飛ばします。
+
+
+Cloudflare Workers で静的ファイルを配信しています(設定は `web/wrangler.jsonc`)。手元から公開する場合は次のとおりです。
 
 ```sh
 cd web
@@ -98,6 +107,7 @@ npm run build && npx wrangler deploy
 | `web/` | 画面(Next.js の静的出力) |
 | `docs/` | 計画、情報源の利用条件、分析、取り込み結果の記録 |
 | `data/` | データベース、履歴、取得した原本(Git の対象外) |
+| `public-data/` | 公開用に絞ったデータベース(CI のビルドに使う) |
 
 ## 出典
 
