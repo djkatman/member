@@ -32,6 +32,9 @@ export const facts = (id: number) =>
   all<Fact>(`SELECT field, value, precision, referenced, url FROM fact JOIN source ON id = source_id
     WHERE person_id = ? AND field IN ('birth_date', 'birthplace')`, id);
 
+// 管理画面の訂正(scripts/apply-corrections.ts)で使った根拠の URL
+export const corrected = (url: string) => has("corrected") && all("SELECT 1 FROM corrected WHERE url = ?", url).length > 0;
+
 export function relatives(id: number) {
   const entries = [
     ...all<Entry>(`SELECT v.name, r.kind, v.qid, '' note, 'Wikidata' origin, v.diet, r.referenced backed, s.url
@@ -40,7 +43,7 @@ export function relatives(id: number) {
     ...all<Entry>(`SELECT name, kind, relative_qid qid, note, 'Wikipedia' origin, diet, footnote backed, s.url
       FROM wp_relation JOIN source s ON s.id = source_id WHERE person_id = ?`, id),
   ];
-  return mergeRelatives(entries.map((e) => ({ ...e, backed: Boolean(e.backed), diet: Boolean(e.diet) })));
+  return mergeRelatives(entries.map((e) => ({ ...e, origin: corrected(e.url) ? ("訂正" as const) : e.origin, backed: Boolean(e.backed), diet: Boolean(e.diet) })));
 }
 
 export type Activity = { category: string; meetings: number; speeches: number; chars: number };
