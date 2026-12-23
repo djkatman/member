@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
 import { karte, MIN_PEERS } from "../../../lib/karte.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
+import { jsonLd, share, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
 import Graph from "./graph.tsx";
 
 export const dynamicParams = false;
@@ -10,7 +11,11 @@ export const generateStaticParams = () => members().map((m) => ({ id: m.qid }));
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return { title: `${members().find((m) => m.qid === id)?.name} | 議員カルテ(試作)` };
+  const m = members().find((x) => x.qid === id);
+  if (!m) return {};
+  // 検索結果に出る文章には、公式の名簿にある値だけを使う(未確認の値は入れない)。
+  const description = `${m.name}(${m.kana})${m.house}議員(${m.district})の経歴、政治家の親族、国会での活動記録を出典付きでまとめています。`;
+  return share(`${m.name}(${m.house}議員) | ${SITE_NAME}`, description, `/members/${m.qid}/`);
 }
 
 const yen = (value: number | null) => (value === null ? "読み取れず" : `${value.toLocaleString("ja-JP")}円`);
@@ -79,6 +84,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd({
+          "@type": "ProfilePage",
+          url: `${SITE_URL}/members/${m.qid}/`,
+          mainEntity: { "@type": "Person", name: m.name, alternateName: m.kana, jobTitle: `${m.house}議員`, sameAs: [`https://www.wikidata.org/wiki/${m.qid}`, ...(m.profileUrl ? [m.profileUrl] : [])] },
+        }) }}
+      />
       <Link href="/" className="back">← 一覧へ</Link>
       <section className="card hero">
         <div className="profile-head">
