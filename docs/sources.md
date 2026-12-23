@@ -41,6 +41,7 @@
 
 ## 公開(2026-12-22)
 - https://giin-karte.djkatman.workers.dev で一般公開した(noindex)。「公開前に必要な対応」は未完了のまま、利用者がリスクを承知して公開した。独自ドメイン https://giinkarte.com でも公開している(2026-12-23 に確認。noindex は継続)。
+- 2026-12-23: 利用者の依頼で noindex を外し、検索に載る設定にした(サイトマップ、canonical、構造化データを追加)。「公開前に必要な対応」は未完了のまま。workers.dev 側だけは重複を避けるため noindex(`web/public/_headers`)。
 - 更新は `web/` で `npm run build` の後に `npx wrangler deploy`。
 
 ## 両院へのリンクの連絡(2026-12-22)

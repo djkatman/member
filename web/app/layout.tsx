@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "議員カルテ(試作)",
-  robots: { index: false, follow: false },
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -1,0 +1,3 @@
+# workers.dev 側は独自ドメインと同じ内容なので、検索に載せない。
+https://giin-karte.djkatman.workers.dev/*
+  X-Robots-Tag: noindex
