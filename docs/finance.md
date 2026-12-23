@@ -1,6 +1,6 @@
 # 政治資金収支報告書の取り込み結果
 
-取得日: 2026-12-22
+取得日: 2026-12-23
 出典: 総務省「政治資金収支報告書」令和7年分(令和8年11月27日公表) https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/reports/SS20261127/SG/index.html を加工して作成
 
 ## 範囲

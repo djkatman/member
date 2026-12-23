@@ -1,6 +1,6 @@
 # 選挙公報の掲載場所
 
-作成日: 2026-12-08。`node scripts/koho.ts` で作り直せる。一覧は `koho.tsv`。本文は転載せず、公式の PDF にリンクする。
+作成日: 2026-12-23。`node scripts/koho.ts` で作り直せる。一覧は `koho.tsv`。本文は転載せず、公式の PDF にリンクする。
 
 - 起点: 総務省の都道府県選挙管理委員会の一覧(https://www.soumu.go.jp/senkyo/senkyo_s/links/senkan/)
 - 自動の巡回なので、**ここにないことは、掲載がないことを示さない**。
