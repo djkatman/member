@@ -57,6 +57,11 @@ td a + a { margin-left: 0.5rem; }
 .list { padding: 0.25rem 0.75rem; overflow: visible; }
 .list thead th { position: sticky; top: 3.5rem; background: var(--surface); box-shadow: inset 0 -1px var(--line); }
 .list td:first-child a { font-weight: 600; }
+/* 名前のリンクを行全体に広げる。transform は、Safari でも行を基準の枠にするため。世襲などの説明は上に残す。
+*/
+.list tbody tr { transform: translate(0); }
+.list tbody td:first-child a::after { content: ""; position: absolute; inset: 0; }
+.list tbody .badge[title] { position: relative; z-index: 1; }
 .scroll { overflow-x: auto; }
 .scroll td + td, .scroll th + th { white-space: nowrap; text-align: right; }
 
