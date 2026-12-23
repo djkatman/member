@@ -99,6 +99,29 @@ node scripts/update.ts             # 手元の原本(data/raw/)から作り直�
 | `node scripts/report.ts` | 充足率と分析のまとめを作り直す |
 | `node scripts/check-list.ts` | 人が確認する項目の一覧表を作る |
 
+### 定期的な自動更新
+
+更新用の Mac で毎月1日の 3:00 に取り直し、更新のプルリクエストを作ります。内容を確認してマージすると公開されます。開発用の Mac には登録しません。
+
+更新用の Mac の初回の設定:
+
+1. Node.js 26、`swiftc`(`xcode-select --install`)、`git`、`gh` を入れ、`gh auth login` を済ませる。
+2. リポジトリを clone し、`cd web && npm install` を実行する。
+3. いまの Mac の `data/` をフォルダごとコピーする。`history.db` と `archive/` は作り直せません。`data/` には本名などが含まれるので、公開の場所を経由せずに移してください。
+4. 下の `--dry-run` で動くことを確かめてから、`--install` で登録する。
+
+移したあとは、**データの取り込みは更新用の Mac だけで行います。** 2台で取り込むと、履歴が食い違います。
+
+```sh
+node scripts/auto-update.ts --dry-run    # 試す(取り直さず、push もしない)
+node scripts/auto-update.ts --install    # 登録する
+node scripts/auto-update.ts --uninstall  # 解除する
+```
+
+- `origin/main` を別の作業フォルダ(`../member-auto-update`)に展開して実行するので、作業中のファイルは変わりません。`data/` は共通です。
+- Mac がスリープ中だった場合は、起きたときに実行します。電源が切れていた場合は実行しません。
+- 結果は画面に通知し、記録は `data/auto-update.log` に残します。失敗した場合、`data/member.db` は実行前の状態に戻ります。
+
 ### 更新する時期
 
 | 時期 | 作業 |
