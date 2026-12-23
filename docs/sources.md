@@ -40,12 +40,13 @@
 - 公開前の確認: 写真の人物の取り違え、肖像の扱い、政党ごとの掲載率の差。
 
 ## 公開(2026-12-22)
-- https://giin-karte.djkatman.workers.dev で一般公開した(noindex)。「公開前に必要な対応」は未完了のまま、利用者がリスクを承知して公開した。
+- https://giin-karte.djkatman.workers.dev で一般公開した(noindex)。「公開前に必要な対応」は未完了のまま、利用者がリスクを承知して公開した。独自ドメイン https://giinkarte.com でも公開している(2026-12-23 に確認。noindex は継続)。
 - 更新は `web/` で `npm run build` の後に `npx wrangler deploy`。
 
 ## 両院へのリンクの連絡(2026-12-22)
-- 衆議院(webmaster@shugiin.go.jp)と参議院(webmaster@sangiin.go.jp)に、利用者がメールを送った。返信は未確認。
+- 衆議院(webmaster@shugiin.go.jp)と参議院(webmaster@sangiin.go.jp)に、利用者がメールを送った。
 - [衆議院の条件](https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/link.html): リンクは原則自由。名称とリンク元 URL を連絡する。
 - [参議院の条件](https://www.sangiin.go.jp/jpn/footer/riyou.html): 名称、URL、申請者などを明記して連絡する。
 - 両院ともトップページへのリンクを求めているが、このサイトは出典として個別のページにもリンクしている。
 - この連絡はリンクについてのもので、データの再掲載の確認は別に必要。
+- 2026-12-23: 衆議院と参議院の両方から、リンク確認完了のメールを受け取った。

@@ -2,7 +2,7 @@
 
 国会議員の公開情報を集め、議員どうしの関係や活動の記録を調べられる Web アプリの試作です。
 
-**試作の段階で、内容は未検証の情報を含みます。** 画面は https://giin-karte.djkatman.workers.dev で公開しています(検索エンジンには登録しない設定)。誤りは [報告フォーム](https://github.com/djkatman/member/issues/new?template=correction.yml)(GitHub の Issues)で受け付けます。
+**試作の段階で、内容は未検証の情報を含みます。** 画面は https://giinkarte.com で公開しています(検索エンジンには登録しない設定)。誤りは [報告フォーム](https://github.com/djkatman/member/issues/new?template=correction.yml)(GitHub の Issues)で受け付けます。
 
 ## 確認に協力する
 
@@ -61,20 +61,61 @@ node scripts/update.ts            # 収集から画面の生成まで(初回は2
 cd web && npm run preview         # http://127.0.0.1:4173
 ```
 
-`node scripts/update.ts --refetch` で、公式サイトや Wikipedia などから取り直します。途中で失敗した場合、データベースは実行前の状態に戻ります。
+テストは `cd web && npm test` で実行します。データの更新は「メンテナンス」を参照してください。
 
-次のものは自動では新しくなりません。コードの修正が必要です。
+## メンテナンス
 
-- 対象の国会の回次
-- 政治資金収支報告書の年分
-- 選挙結果のファイル
-- 選挙公報の対象の選挙(公報の場所は、`node scripts/koho.ts` で探し直せます)
+### データの更新
+
+```sh
+node scripts/update.ts --refetch   # 公式サイト、Wikidata、Wikipedia、会議録を取り直す(1時間ほど)
+node scripts/update.ts             # 手元の原本(data/raw/)から作り直す
+```
+
+テスト、収集、画面の生成の順に実行します。途中で失敗や中断があると、`data/member.db` は実行前の状態に戻ります。政治資金、選挙結果、選挙公報の場所は公表済みの固定ファイルを読むので、`--refetch` でも取り直しません。
+
+更新のあとは、次の順に確認して反映します。
+
+1. 画面に表示される「件数の変化」で、減っている表がないか確認する。
+2. `git diff docs/` で、取り込み結果の記録を確認する。
+3. 公開用データベースを作り直す。
+   ```sh
+   node scripts/export-public.ts   # data/ から public-data/ を作る
+   ```
+4. ブランチを作って `docs/` と `public-data/` をコミットし、プルリクエストを出す。main に入ると CI が公開します。
+5. 管理画面を使っている場合は、表示する現在の値も更新する。
+   ```sh
+   node scripts/admin-data.ts
+   cd admin && npx wrangler deploy
+   ```
+
+個別のスクリプトは、実行順に決まりがあります。`roster.ts` はほかの表をすべて消すので、単独では実行せず、`update.ts` を使ってください。
+
+| コマンド | 内容 |
+|---|---|
+| `node scripts/history.ts` | 所属などの記録を積み上げ、控えを取る(`update.ts` に含まれる) |
+| `node scripts/archive.ts` | 現職の名簿にいない人を一覧にする |
+| `node scripts/koho.ts` | 選挙公報の場所を探し直す |
+| `node scripts/report.ts` | 充足率と分析のまとめを作り直す |
+| `node scripts/check-list.ts` | 人が確認する項目の一覧表を作る |
+
+### 更新する時期
+
+| 時期 | 作業 |
+|---|---|
+| 月に1回ほど(目安) | `update.ts --refetch` |
+| 衆議院の解散の前 | `update.ts --refetch` を実行し、解散前の状態を控えに残す |
+| 選挙のあと | `scripts/election.ts` の対象ファイルと、`scripts/koho.ts` の対象の選挙を直す |
+| 国会の回次が変わったとき | `scripts/roster.ts` の参議院の URL、`scripts/activity.ts` と `scripts/diet.ts` の `SESSIONS` を直す |
+| 収支報告書の公表後 | `scripts/finance.ts` の `YEAR` と、対象の URL・説明文を直す |
+
+衆議院の解散後は、対象の人数が大きく減るため `history.ts` が取り込みの失敗とみなして止まり、`update.ts` 全体が失敗するはずです。
 
 ### 履歴のバックアップ
 
 `data/history.db` は、取り込みのたびに所属などの記録を積み上げるファイルです。**失うと作り直せない**ので、バックアップしてください。記録は取り込みを始めた日からで、日付は確認した日です(異動した日ではありません)。
 
-テストは `cd web && npm test` で実行します。
+`history.ts` は、`data/member.db` の控えを名簿の取得日ごとに `data/archive/` に残します。落選・辞職などで名簿から消えた議員の生年月日、親族、活動記録などは、この控えにだけ残ります。`history.db` と一緒にバックアップしてください。`node scripts/archive.ts` で、現職の名簿にいない人を一覧にできます(理由は分かりません)。控えには照合用の本名が含まれるので公開しません。
 
 ### 確認用の一覧表
 
@@ -127,7 +168,7 @@ npm run build && npx wrangler deploy
 | [総務省](https://www.soumu.go.jp/senkyo/) | 選挙結果、政治資金収支報告書を加工して作成 |
 | 都道府県の選挙管理委員会 | 選挙公報へのリンク |
 
-利用条件は [`docs/sources.md`](docs/sources.md) にまとめています。衆参のデータの再掲載や CC BY-SA の扱いの確認は、まだ済んでいません。両院へのリンクの連絡は、2026-12-22 に送りました。
+利用条件は [`docs/sources.md`](docs/sources.md) にまとめています。衆参のデータの再掲載や CC BY-SA の扱いの確認は、まだ済んでいません。両院へのリンクは 2026-12-22 に連絡し、2026-12-23 に両院から確認完了の返信を受け取りました。
 
 ## 限界
 
