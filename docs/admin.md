@@ -22,6 +22,8 @@ npx wrangler d1 execute giin-karte --remote --file schema.sql
 npx wrangler deploy                         # この時点では誰もログインできない
 ```
 
+管理画面の URL は https://admin.giinkarte.com 。
+
 次に Cloudflare の管理画面で設定する。
 
 1. Workers & Pages → `giin-karte-admin` → Settings → Domains & Routes → workers.dev の「Enable Cloudflare Access」を有効にする。

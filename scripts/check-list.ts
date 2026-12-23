@@ -8,7 +8,7 @@ import { hereditary } from "../web/lib/hereditary.ts";
 const root = path.join(import.meta.dirname, "..");
 process.chdir(path.join(root, "web")); // db.ts は web/ からの相対パスで読む
 
-const SITE = "https://giin-karte.djkatman.workers.dev";
+const SITE = "https://giinkarte.com";
 const header = ["番号", "優先度", "種類", "議員名", "院", "確認する内容", "画面", "出典", "担当者", "結果", "根拠URL", "確認日", "メモ"];
 const rows: (string | number)[][] = [];
 const add = (priority: number, type: string, m: { name: string; house: string; qid: string }, what: string, source: string) =>

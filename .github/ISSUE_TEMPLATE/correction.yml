@@ -16,7 +16,7 @@ body:
     id: page
     attributes:
       label: ページの URL
-      placeholder: https://giin-karte.djkatman.workers.dev/members/Q…/
+      placeholder: https://giinkarte.com/members/Q…/
   - type: dropdown
     id: field
     attributes:
