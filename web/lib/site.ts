@@ -1,5 +1,17 @@
 // 検索と共有に使う、サイトの正式な URL と名称。
 export const SITE_URL = "https://giinkarte.com";
+// Google アナリティクスの測定 ID。手元の確認では送らないよう、正式なドメインだけで読み込む。
+export const GA_ID = "G-3ZCN9KEB10";
+export const gaScript = `if (location.hostname === "${new URL(SITE_URL).hostname}") {
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.googletagmanager.com/gtag/js?id=${GA_ID}";
+  document.head.appendChild(s);
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag("js", new Date());
+  gtag("config", "${GA_ID}");
+}`;
 export const SITE_NAME = "議員カルテ(試作)";
 export const SITE_DESCRIPTION = "国会議員の経歴、政治家の親族、所属政党、国会での活動記録を、出典付きでまとめた試作サイトです。未確認の情報を含みます。";
 
