@@ -3,6 +3,7 @@
 // data/member.db は作り直されるが、history.db は消さない。日付は原本を取得した日。
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { archive } from "./archive.ts";
 import { type Observation, record, setup } from "./history-store.ts";
 import { ROOT } from "./lib.ts";
 
@@ -34,3 +35,6 @@ for (const [field, value, join, source] of FIELDS) {
   console.log(`${field}: ${date} ${record(history, field, date, rows) ? `${rows.length}件を記録` : "記録済み"}`);
 }
 history.exec("COMMIT");
+
+// 名簿から消える人の情報を残すため、member.db の控えを取る。
+console.log(`控え: ${archive(fileURLToPath(new URL("data/member.db", ROOT)), fileURLToPath(new URL("data/archive", ROOT)))}`);
