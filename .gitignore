@@ -6,7 +6,6 @@ web/out/
 web/.next/
 web/next-env.d.ts
 *.tsbuildinfo
-CLAUDE.md
 admin/public/members.json
 .wrangler/
 .dev.vars
