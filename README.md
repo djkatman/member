@@ -101,16 +101,17 @@ node scripts/update.ts             # 手元の原本(data/raw/)から作り直�
 
 ### 定期的な自動更新
 
-更新用の Mac で毎月1日の 3:00 に取り直し、更新のプルリクエストを作ります。内容を確認してマージすると公開されます。開発用の Mac には登録しません。
+更新用の Mac で毎月1日の 3:00 に取り直し、更新のプルリクエストを作ります。内容を確認してマージすると公開されます。**2026-12-27 から、開発にも使っている Mac を更新用にしています。**
 
-更新用の Mac の初回の設定:
+**データの取り込みは更新用の Mac だけで行います。** 2台で取り込むと、履歴が食い違います。
 
-1. Node.js 26、`swiftc`(`xcode-select --install`)、`git`、`gh` を入れ、`gh auth login` を済ませる。
-2. リポジトリを clone し、`cd web && npm install` を実行する。
-3. いまの Mac の `data/` をフォルダごとコピーする。`history.db` と `archive/` は作り直せません。`data/` には本名などが含まれるので、公開の場所を経由せずに移してください。
-4. 下の `--dry-run` で動くことを確かめてから、`--install` で登録する。
+更新用の Mac を移すときの手順:
 
-移したあとは、**データの取り込みは更新用の Mac だけで行います。** 2台で取り込むと、履歴が食い違います。
+1. いまの Mac で `node scripts/auto-update.ts --uninstall` を実行する。
+2. 移す先に Node.js 26、`swiftc`(`xcode-select --install`)、`git`、`gh` を入れ、`gh auth login` を済ませる。
+3. リポジトリを clone し、`cd web && npm install` を実行する。
+4. いまの Mac の `data/` をフォルダごとコピーする。`history.db` と `archive/` は作り直せません。`data/` には本名などが含まれるので、公開の場所を経由せずに移してください。
+5. 下の `--dry-run` で動くことを確かめてから、`--install` で登録する。
 
 ```sh
 node scripts/auto-update.ts --dry-run    # 試す(取り直さず、push もしない)
