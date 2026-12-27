@@ -161,13 +161,15 @@ main に入ると Cloudflare にも公開します。リポジトリの Secrets 
 
 ### 公開中の画面の更新
 
-Cloudflare Workers で静的ファイルを配信しています(設定は `web/wrangler.jsonc`)。手元から公開する場合は次のとおりです。
+Cloudflare Workers で静的ファイルを配信しています(設定は `web/wrangler.jsonc`)。GitHub Actions が使えないときは、手元から公開します。変更を main にコミットしてから実行してください。
 
 ```sh
-cd web
-npx wrangler login                # 初回だけ
-npm run build && npx wrangler deploy
+cd web && npx wrangler login && cd ..   # 初回と、ログインが切れたとき
+node scripts/deploy.ts --dry-run        # 手元の状態でビルドまで
+node scripts/deploy.ts                  # main を GitHub に送り、Cloudflare に公開する
 ```
+
+管理画面の訂正も反映します。取得に失敗したら公開しません。
 
 ## 構成
 
