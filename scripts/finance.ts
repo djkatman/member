@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { DatabaseSync } from "node:sqlite";
 import { donations, summary } from "./finance-parse.ts";
 import { nameKey as key, ROOT } from "./lib.ts";
+import { cachedOcr } from "./ocr-cache.ts";
 
 const YEAR = 2025;
 const INDEX = "https://www.soumu.go.jp/senkyo/seiji_s/seijishikin/reports/SS20261127/SG/index.html";
@@ -75,17 +76,16 @@ const matched = orgs.flatMap((o) => {
 });
 
 const urls = [...new Set(matched.map((o) => o.url))];
-const reports = new Map<string, ReturnType<typeof read>>();
-function read(file: URL) {
-  const cache = new URL(file.href + ".json");
-  if (outdated(cache) || refetch) writeFileSync(cache, execFileSync(ocr.pathname, [file.pathname], { maxBuffer: 1e8 }));
-  const { page, lines, amounts = [] } = JSON.parse(readFileSync(cache, "utf8"));
+const reports = new Map<string, Awaited<ReturnType<typeof read>>>();
+async function read(file: URL) {
+  const output = await cachedOcr(file.pathname, source, () => execFileSync(ocr.pathname, [file.pathname], { encoding: "utf8", maxBuffer: 1e8 }));
+  const { page, lines, amounts = [] } = JSON.parse(output);
   return { page: page as number | null, summary: page ? summary(lines, amounts) : null, donations: page ? donations(lines, amounts) : null };
 }
 for (const [i, url] of urls.entries()) {
   const file = new URL(url.split("/").at(-1)!, DIR);
   await download(url, file);
-  reports.set(url, read(file));
+  reports.set(url, await read(file));
   if ((i + 1) % 50 === 0) console.error(`${i + 1}/${urls.length}`);
 }
 
