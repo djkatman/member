@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Bulletin, bulletins, confirm, parsePage } from "./koho-parse.ts";
 import { ROOT } from "./lib.ts";
+import { cachedOcr } from "./ocr-cache.ts";
 
 const INDEX = "https://www.soumu.go.jp/senkyo/senkyo_s/links/senkan/";
 const AGENT = "research-script/0.1";
@@ -133,7 +134,8 @@ async function head(url: string): Promise<string | null> {
       const bytes = res.ok ? Buffer.from(await res.arrayBuffer()) : Buffer.alloc(0);
       if (bytes.subarray(0, 4).toString() === "%PDF") writeFileSync(`${base}.pdf`, bytes);
     }
-    if (existsSync(`${base}.pdf`)) text = (await promisify(execFile)(reader, [`${base}.pdf`], { timeout: 120000 })).stdout;
+    if (existsSync(`${base}.pdf`)) text = await cachedOcr(`${base}.pdf`, new URL("scripts/head.swift", ROOT), async () =>
+      (await promisify(execFile)(reader, [`${base}.pdf`], { timeout: 120000 })).stdout);
   } catch { /* 開けないものは載せない */ }
   heads.set(url, text);
   return text;
