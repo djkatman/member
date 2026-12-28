@@ -11,12 +11,12 @@ export default function Page() {
   return (
     <>
       <h1>都道府県から探す</h1>
-      <ul className="areas">
+      <ul className="tiles areas">
         {PREFECTURES.map((p) => (
-          <li key={p}><Link href={`/areas/${prefectureCode(p)}/`} prefetch={false}>{prefectureName(p)}</Link><small>{inPrefecture(rows, p).length}人</small></li>
+          <li key={p}><Link href={`/areas/${prefectureCode(p)}/`} prefetch={false}><strong>{prefectureName(p)}</strong><small>{inPrefecture(rows, p).length}人</small></Link></li>
         ))}
       </ul>
-      <p className="note">名簿の選挙区で分けています。参議院の合区の議員は両方の県に表示します。比例代表の議員は含みません(<Link href="/">全議員の一覧</Link>にあります)。</p>
+      <p className="note">名簿の選挙区で分けています。参議院の合区の議員は両方の県に表示します。比例代表の議員は含みません(<Link href="/members/">全議員の一覧</Link>にあります)。</p>
     </>
   );
 }

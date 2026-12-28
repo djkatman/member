@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, committeeAsOf, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
 import { karte, MIN_PEERS } from "../../../lib/karte.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
 import { jsonLd, share, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
@@ -22,6 +22,7 @@ const yen = (value: number | null) => (value === null ? "読み取れず" : `${v
 
 const Unverified = () => <span className="unverified">未確認</span>;
 
+const COMMITTEE_LIST = "https://www.shugiin.go.jp/internet/itdb_iinkai.nsf/html/iinkai/list.htm";
 const ROLE: Record<string, string> = { 長: "委員長・会長", 会長: "会長", 理: "理事", 理事: "理事", 幹: "幹事", 幹事: "幹事" };
 
 // 公式の値を優先する。公式が年月までのときは、一致する Wikidata の日付を区別して添える。
@@ -92,7 +93,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           mainEntity: { "@type": "Person", name: m.name, alternateName: m.kana, jobTitle: `${m.house}議員`, sameAs: [`https://www.wikidata.org/wiki/${m.qid}`, ...(m.profileUrl ? [m.profileUrl] : [])] },
         }) }}
       />
-      <Link href="/" className="back">← 一覧へ</Link>
+      <Link href="/members/" className="back">← 一覧へ</Link>
       <section className="card hero">
         <div className="profile-head">
           <figure className="portrait">
@@ -153,9 +154,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </dd>
           <dt>委員会</dt>
           <dd>
-            {m.house === "衆議院" ? <span className="empty">未収集(公式プロフィールを参照)</span> :
-              committees.length === 0 ? "記載なし" :
+            {committees.length === 0 ? "記載なし" :
               committees.map((c) => <div key={c.name}>{c.name}{c.role && `(${ROLE[c.role] ?? c.role})`}</div>)}
+            {m.house === "衆議院" && <div className="note"><a href={COMMITTEE_LIST}>衆議院の委員名簿</a>{committeeAsOf() && `(${committeeAsOf()}現在)`}</div>}
           </dd>
           <dt>政府の役職歴</dt>
           <dd>

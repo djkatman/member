@@ -64,7 +64,7 @@ export default function Page() {
           誤りは<a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ、根拠の出典を添えて知らせてください(GitHub アカウントが必要で、内容は公開されます)。アカウントがない場合は、上の連絡先にメールしてください。
           ソースコードと取り込みの記録は <a href="https://github.com/djkatman/member">GitHub</a> で公開しています。
         </p>
-        <p className="note"><Link href="/">国会議員一覧へ</Link></p>
+        <p className="note"><Link href="/members/">国会議員一覧へ</Link></p>
       </section>
     </>
   );

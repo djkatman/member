@@ -12,6 +12,8 @@ export default function List({ rows, title = "国会議員一覧", children }: {
   const [kaiha, setKaiha] = useState("");
   const [party, setParty] = useState("");
   const [onlyRelatives, setOnlyRelatives] = useState(false);
+  // 全員を最初から描くとページが重いので、区切って表示する。
+  const [limit, setLimit] = useState(50);
 
   const options = [...new Set(rows.filter((r) => !house || r.house === house).map((r) => r.kaiha))].sort();
   const parties = [...new Set(rows.filter((r) => !house || r.house === house).map((r) => r.party).filter(Boolean))].sort();
@@ -65,7 +67,7 @@ export default function List({ rows, title = "国会議員一覧", children }: {
       <table>
         <thead><tr><th>氏名</th><th>院</th><th>政党</th><th>会派</th><th>選挙区</th><th>親族の登録</th></tr></thead>
         <tbody>
-          {shown.map((r) => (
+          {shown.slice(0, limit).map((r) => (
             <tr key={r.qid}>
               <td>
                 {r.photo ? <img className="avatar" src={r.photo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="avatar" aria-hidden="true" />}
@@ -85,6 +87,9 @@ export default function List({ rows, title = "国会議員一覧", children }: {
         </tbody>
       </table>
       </div>
+      {shown.length > limit && (
+        <button type="button" className="more" onClick={() => setLimit(limit + 50)}>さらに表示(残り {shown.length - limit}人)</button>
+      )}
       <p className="note">「—」は登録がないという意味で、親族がいないことを示すものではありません。顔写真は Wikimedia Commons のもので、撮影者とライセンスは各議員のページにあります。</p>
     </>
   );
