@@ -16,6 +16,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <header>
           <Link href="/">議員カルテ</Link>
           <span>試作版。未確認の情報を含みます。</span>
+          <nav>
+            <Link href="/areas/">都道府県</Link>
+            <Link href="/hereditary/">世襲の集計</Link>
+            <Link href="/about/">このサイトについて</Link>
+          </nav>
         </header>
         <main>{children}</main>
         <footer className="note">
