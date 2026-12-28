@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { gaScript, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
+import { CONTACT, gaScript, OPERATOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,8 +28,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             親族(政治家)と所属政党の一部は<a href="https://ja.wikipedia.org/">日本語版 Wikipedia</a> の記載を抽出・加工したもので、
             この部分は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a> で利用できます。出典の版は各議員のページのリンクから確認できます。
           </p>
+          <p>運営: {OPERATOR}</p>
           <p>
-            誤りの報告は <a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ(GitHub アカウントが必要で、内容は公開されます)。
+            誤りの報告は <a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ(GitHub アカウントが必要で、内容は公開されます)か、<a href={`mailto:${CONTACT}`}>{CONTACT}</a> へのメールでお願いします。
           </p>
           <p>
             このサイトは利用状況の把握のため Google アナリティクスを使っています。閲覧したページや端末の情報が Cookie などを使って Google に送られます(
