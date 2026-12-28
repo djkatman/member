@@ -18,7 +18,7 @@ const refetch = process.argv.includes("--refetch");
 // fixed は公表済みの固定ファイルを読むもの。--refetch でも取り直さない。
 const STEPS = [
   { script: "roster" }, { script: "wikidata" }, { script: "family" }, { script: "wikipedia-family" },
-  { script: "wikipedia-party" }, { script: "links" }, { script: "activity" }, { script: "diet" }, { script: "profile" }, { script: "committee" },
+  { script: "wikipedia-party" }, { script: "links" }, { script: "activity" }, { script: "diet" }, { script: "profile" }, { script: "committee" }, { script: "cabinet" },
   { script: "election", fixed: true }, { script: "district" }, { script: "finance", fixed: true }, { script: "history" }, { script: "koho", fixed: true }, { script: "report" },
 ];
 

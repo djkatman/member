@@ -37,6 +37,14 @@ jobs:
             --command "SELECT qid, field, action, value, kind, diet, url FROM correction WHERE revoked_at IS NULL ORDER BY id" > "$RUNNER_TEMP/corrections.json"
           node ../scripts/apply-corrections.ts ../public-data "$RUNNER_TEMP/data" "$RUNNER_TEMP/corrections.json"
           echo "DATA_DIR=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+      # 閣僚の交代は毎日の実行で反映する。取得に失敗したら、コミット済みの値で公開する。
+      - if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          [ "$DATA_DIR" = "$RUNNER_TEMP/data" ] || cp -R "$DATA_DIR/." "$RUNNER_TEMP/data/"
+          echo "DATA_DIR=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+          node ../scripts/cabinet.ts --refetch --data "$RUNNER_TEMP/data"
       - run: npm run build
       - run: npx tsc --noEmit
       - uses: actions/upload-artifact@v4
