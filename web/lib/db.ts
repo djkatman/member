@@ -180,3 +180,9 @@ export const links = (id: number) =>
     ? all<{ kind: string; url: string }>(`SELECT kind, url FROM link WHERE person_id = ?
         ORDER BY CASE kind WHEN '公式サイト' THEN 0 WHEN 'X' THEN 1 WHEN 'Instagram' THEN 2 WHEN 'Facebook' THEN 3 ELSE 4 END, url`, id)
     : [];
+
+// このサイトについてのページに出す、名簿の時点と、情報を取り直した最後の日。
+export const freshness = () => ({
+  roster: all<{ asOf: string }>("SELECT DISTINCT s.as_of asOf FROM politician x JOIN source s ON s.id = x.source_id WHERE s.as_of IS NOT NULL").map((r) => r.asOf),
+  fetched: all<{ day: string }>("SELECT substr(MAX(fetched_at), 1, 10) day FROM source")[0].day,
+});

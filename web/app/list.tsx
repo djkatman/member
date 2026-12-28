@@ -6,7 +6,7 @@ import type { Hereditary } from "../lib/hereditary.ts";
 type Row = { qid: string; name: string; kana: string; house: string; party: string; kaiha: string; district: string; relatives: number; hereditary: Hereditary | null; ground: string; photo: string };
 const compact = (s: string) => s.replace(/[\s　]/g, "");
 
-export default function List({ rows }: { rows: Row[] }) {
+export default function List({ rows, title = "国会議員一覧", children }: { rows: Row[]; title?: string; children?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [house, setHouse] = useState("");
   const [kaiha, setKaiha] = useState("");
@@ -27,7 +27,8 @@ export default function List({ rows }: { rows: Row[] }) {
 
   return (
     <>
-      <h1>国会議員一覧</h1>
+      <h1>{title}</h1>
+      {children}
       <div className="card filters">
         <input type="search" aria-label="検索" placeholder="氏名・かな・選挙区" value={query}
           onChange={(e) => setQuery(e.target.value)} />
