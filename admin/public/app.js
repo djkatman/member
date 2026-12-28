@@ -117,3 +117,6 @@ reset();
 members = await (await fetch("members.json")).json();
 search();
 await run(async () => {});
+
+// 問い合わせは公開サイトの誰でも送れるので、必ず文字として表示する(row は textContent を使う)。
+$("messages").replaceChildren(...(await api("GET", "/api/messages")).map((m) => row([`${m.created_at}(UTC)`, m.body, m.page, m.reply])));

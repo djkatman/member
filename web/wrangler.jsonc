@@ -1,5 +1,9 @@
 {
   "name": "giin-karte",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./out", "not_found_handling": "404-page" }
+  // /api/ だけ Worker が受ける。ほかは静的ファイルをそのまま配信する。
+  "main": "worker.ts",
+  "assets": { "directory": "./out", "not_found_handling": "404-page", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // 問い合わせは管理画面と同じ D1 に保存する。
+  "d1_databases": [{ "binding": "DB", "database_name": "giin-karte", "database_id": "9c2008ce-e3ec-4a93-91a9-2d52d1744f9a" }]
 }

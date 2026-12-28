@@ -51,3 +51,8 @@ npx wrangler dev
 ```
 
 `public-data/` を作り直したら、`node scripts/admin-data.ts` と `npx wrangler deploy` で管理画面の値も更新する。
+
+## 問い合わせ
+
+公開サイトの `/contact/` から届いた内容は、管理画面の下の「届いた問い合わせ」で読む。メールの通知はないので、定期的に確認する。
+この欄を表示するには、`cd admin && npx wrangler deploy` で管理画面を更新する。
