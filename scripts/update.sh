@@ -32,6 +32,6 @@ case "${1:-}" in
   status)
     if running; then echo "実行中です"; else echo "実行していません"; fi
     latest=$(ls -t data/*.log 2>/dev/null | head -1)
-    [ -n "$latest" ] && { echo "記録: $latest"; grep -E '^=== |待ってやり直し|失敗|Error|更新が終わり' "$latest" | tail -8; } ;;
+    [ -n "$latest" ] && { echo "記録: $latest"; grep -E '^=== |待ってやり直し|失敗|Error|更新が終わり' "$latest" | grep -v '✔' | tail -8; } ;;
   *) sed -n '2,6p' "$0"; exit 1 ;;
 esac
