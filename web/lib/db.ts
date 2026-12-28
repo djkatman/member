@@ -193,3 +193,10 @@ export const committeeAsOf = () =>
     .map((r) => r.asOf)
     .sort((a, b) => a.localeCompare(b, "ja", { numeric: true }))
     .at(-1);
+
+// 首相官邸の閣僚等名簿の役職。period があるものは退任。
+export const offices = (id: number) =>
+  has("office")
+    ? all<{ title: string; period: string | null; url: string; asOf: string | null }>(
+        "SELECT title, period, url, as_of asOf FROM office WHERE person_id = ? ORDER BY period IS NOT NULL", id)
+    : [];

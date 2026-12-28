@@ -98,6 +98,7 @@ node scripts/update.ts             # 手元の原本(data/raw/)から作り直�
 | コマンド | 内容 |
 |---|---|
 | `node scripts/committee.ts` | 衆議院の委員会の所属を取り込む(`update.ts` に含まれる) |
+| `node scripts/cabinet.ts` | 首相官邸の閣僚等名簿から内閣の役職を取り込む(`update.ts` に含まれる。CI でも毎日取り直す) |
 | `node scripts/history.ts` | 所属などの記録を積み上げ、控えを取る(`update.ts` に含まれる) |
 | `node scripts/archive.ts` | 現職の名簿にいない人を一覧にする |
 | `node scripts/koho.ts` | 選挙公報の場所を探し直す |
@@ -192,6 +193,7 @@ node scripts/deploy.ts                  # main を GitHub に送り、Cloudflare
 | 情報源 | 使う内容 |
 |---|---|
 | [衆議院](https://www.shugiin.go.jp/)・[参議院](https://www.sangiin.go.jp/) | 名簿、プロフィール、質問主意書、議案、投票 |
+| [首相官邸](https://www.kantei.go.jp/) | 閣僚等名簿(公共データ利用規約。加工して作成) |
 | [国会会議録検索システム](https://kokkai.ndl.go.jp/) | 発言の集計 |
 | [Wikidata](https://www.wikidata.org/) | 生年月日、出生地、親族、公式サイト・SNS |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | 顔写真(撮影者とライセンスは各議員のページに表示) |

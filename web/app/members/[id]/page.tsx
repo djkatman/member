@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, committeeAsOf, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, committeeAsOf, offices, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
 import { karte, MIN_PEERS } from "../../../lib/karte.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
 import { jsonLd, share, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
@@ -61,6 +61,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const views = [familyView(center, all), partyView(center, all), regionView(center, all)];
   const profile = official(m.id);
   const held = positions(m.id);
+  const cabinetPosts = offices(m.id);
   const committees = held.filter((x) => x.kind === "委員会");
   const posts = held.filter((x) => x.kind === "政府の役職");
   const birthFact = found.find((f) => f.field === "birth_date");
@@ -158,6 +159,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               committees.map((c) => <div key={c.name}>{c.name}{c.role && `(${ROLE[c.role] ?? c.role})`}</div>)}
             {m.house === "衆議院" && <div className="note"><a href={COMMITTEE_LIST}>衆議院の委員名簿</a>{committeeAsOf() && `(${committeeAsOf()}現在)`}</div>}
           </dd>
+          {cabinetPosts.length > 0 && (
+            <div className="pair">
+              <dt>内閣の役職</dt>
+              <dd>
+                {cabinetPosts.map((o) => (
+                  <div key={o.title + o.period}>{o.title}{o.period && <span className="note">(退任。{o.period})</span>}</div>
+                ))}
+                <div className="note">
+                  <a href={cabinetPosts[0].url}>首相官邸の閣僚等名簿</a>{cabinetPosts[0].asOf && `(${cabinetPosts[0].asOf}現在)`}を加工して作成
+                </div>
+              </dd>
+            </div>
+          )}
           <dt>政府の役職歴</dt>
           <dd>
             {posts.length === 0 ? "公式プロフィールから抜き出せる記載なし" : posts.map((x) => <div key={x.name}>{x.name}</div>)}

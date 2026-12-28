@@ -7,6 +7,7 @@ export const metadata = share(`このサイトについて | ${SITE_NAME}`, "議
 const SOURCES = [
   ["https://www.shugiin.go.jp/", "衆議院", "名簿、プロフィール、質問主意書、議案"],
   ["https://www.sangiin.go.jp/", "参議院", "名簿、プロフィール、質問主意書、議案、投票"],
+  ["https://www.kantei.go.jp/", "首相官邸", "閣僚等名簿を加工して、内閣の役職を作成"],
   ["https://kokkai.ndl.go.jp/", "国会会議録検索システム", "発言の集計"],
   ["https://www.wikidata.org/", "Wikidata", "生年月日、出生地、親族、公式サイト・SNS"],
   ["https://commons.wikimedia.org/", "Wikimedia Commons", "顔写真"],

@@ -36,6 +36,11 @@ function deploy(temp: string) {
   run("npm", ["test", "--silent"], web);
   const data = path.join(temp, "data");
   run(process.execPath, ["scripts/apply-corrections.ts", "public-data", data, corrections]);
+  try {
+    run(process.execPath, ["scripts/cabinet.ts", "--refetch", "--data", data]);
+  } catch (error) {
+    console.warn(`閣僚名簿を取得できないので、コミット済みの値を使います: ${(error as Error).message}`);
+  }
   run("npm", ["run", "build"], web, { DATA_DIR: data });
   run("npx", ["tsc", "--noEmit"], web);
 
