@@ -24,9 +24,10 @@ header { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; 
   background: color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter: blur(10px); }
 header a { color: var(--ink); }
 header .brand { margin: 0; padding: 0; border: 0; background: none; font-weight: 700; font-size: 1.05rem; letter-spacing: 0.02em; }
-header span { padding: 0 0.65rem; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 0.75rem; }
+header > span { padding: 0 0.65rem; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 0.75rem; }
 header nav { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin-left: auto; }
 header nav a { font-size: 0.85rem; font-weight: 500; }
+.hamburger { display: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .tiles a { display: block; height: 100%; margin: 0; padding: 0.8rem 1rem; border-radius: var(--radius); background: var(--surface); }
 .tiles strong { display: block; }
@@ -54,7 +55,7 @@ small { display: block; font-weight: 400; }
   border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 .card > :last-child { margin-bottom: 0; }
 .hero h1 { margin-top: 0; }
-.back { display: inline-block; margin-bottom: 0.75rem; font-size: 0.9rem; }
+.back { display: inline-block; margin-right: 0.4rem; margin-bottom: 0.75rem; font-size: 0.9rem; }
 
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.9rem 1rem; }
 .filters input[type="search"], .filters select { font: inherit; font-size: 0.9rem; color: inherit; height: 2.4rem; padding: 0 0.8rem;
@@ -113,7 +114,12 @@ summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
 
 @media (max-width: 48rem) {
   header { position: static; height: auto; padding: 0.6rem 1rem; }
-  header nav { width: 100%; margin-left: 0; }
+  header .hamburger { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 2.75rem; height: 2.75rem; margin-left: auto;
+    padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); cursor: pointer; }
+  .hamburger span { display: block; height: 2px; border-radius: 2px; background: var(--ink); }
+  header nav { display: none; width: 100%; margin-left: 0; }
+  header nav.open { display: flex; flex-direction: column; }
+  header nav a { margin: 0; padding: 0.6rem 0.9rem; }
   main { padding: 1rem 0.75rem 3rem; }
   .card { padding: 1rem; }
   .list { padding: 0.25rem 0.5rem; overflow-x: auto; }

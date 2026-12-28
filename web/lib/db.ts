@@ -200,3 +200,27 @@ export const offices = (id: number) =>
     ? all<{ title: string; period: string | null; url: string; asOf: string | null }>(
         "SELECT title, period, url, as_of asOf FROM office WHERE person_id = ? ORDER BY period IS NOT NULL", id)
     : [];
+
+// 名簿から消えた議員。理由は控えから分からないので、出典を確認したものだけ docs/departures.tsv に書く。
+export function former() {
+  const rows = has("departed")
+    ? all<{ key: string; name: string; house: string; district: string; party: string; lastSeen: string }>(
+        "SELECT key, name, house, district, party, last_seen lastSeen FROM departed ORDER BY last_seen DESC, key")
+    : [];
+  const file = path.resolve(process.cwd(), "../docs/departures.tsv");
+  const reasons = new Map(
+    (existsSync(file) ? readFileSync(file, "utf8").split("\n").slice(1) : [])
+      .map((line) => line.split("\t"))
+      .filter((c) => c.length === 4)
+      .map(([key, date, reason, url]) => [key, { date, reason, url }]),
+  );
+  return rows.map((r) => ({ ...r, reason: reasons.get(r.key) }));
+}
+
+// 現職の議員が内閣の役職を退任した記録。
+export const resigned = () =>
+  has("office")
+    ? all<{ qid: string; name: string; title: string; period: string; url: string }>(
+        `SELECT m.qid, p.name, o.title, o.period, o.url FROM office o JOIN person p ON p.id = o.person_id
+         JOIN wikidata_match m ON m.person_id = p.id WHERE o.period IS NOT NULL ORDER BY p.kana`)
+    : [];

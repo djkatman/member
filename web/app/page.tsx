@@ -4,12 +4,14 @@ import { memberRows } from "../lib/rows.ts";
 import { jsonLd, share, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
 import { count, percent } from "../lib/summary.ts";
 
-export const metadata = share(SITE_NAME, SITE_DESCRIPTION, "/");
+export const metadata = share(`国会議員の経歴・政治資金・家系と地盤を出典で確かめる | ${SITE_NAME}`, SITE_DESCRIPTION, "/");
 
 const MENU = [
   ["/members/", "議員一覧", "氏名・政党・選挙区で探す"],
   ["/areas/", "都道府県から探す", "地元の選挙区の議員を見る"],
+  ["/parties/", "政党から探す", "政党ごとの議員と世襲の人数"],
   ["/hereditary/", "世襲・同地盤の集計", "院・政党・都道府県ごとの人数"],
+  ["/former/", "退任の記録", "名簿から消えた議員、内閣の役職の退任"],
   ["/about/", "このサイトについて", "考え方、指標の定義、出典、限界"],
 ];
 
