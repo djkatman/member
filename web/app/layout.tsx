@@ -20,6 +20,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Link href="/members/">議員一覧</Link>
             <Link href="/areas/">都道府県</Link>
             <Link href="/hereditary/">世襲の集計</Link>
+            <Link href="/former/">退任</Link>
             <Link href="/about/">このサイトについて</Link>
           </nav>
         </header>
