@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { gaScript, OPERATOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
+import Nav from "./nav.tsx";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,13 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <header>
           <Link href="/" className="brand">議員カルテ</Link>
           <span>試作版。未確認の情報を含みます。</span>
-          <nav>
-            <Link href="/members/">議員一覧</Link>
-            <Link href="/areas/">都道府県</Link>
-            <Link href="/hereditary/">世襲の集計</Link>
-            <Link href="/former/">退任</Link>
-            <Link href="/about/">このサイトについて</Link>
-          </nav>
+          <Nav />
         </header>
         <main>{children}</main>
         <footer className="note">

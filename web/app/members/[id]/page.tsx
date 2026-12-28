@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, committeeAsOf, offices, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
 import { karte, MIN_PEERS } from "../../../lib/karte.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
-import { jsonLd, share, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
+import { breadcrumb, jsonLd, share, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
 import Graph from "./graph.tsx";
 
+import { rosterPrefectures } from "../../../lib/jiban.ts";
+import { partySlug } from "../../../lib/party-slug.ts";
+import { prefectureCode, prefectureName } from "../../../lib/summary.ts";
 export const dynamicParams = false;
 export const generateStaticParams = () => members().map((m) => ({ id: m.qid }));
 
@@ -14,8 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const m = members().find((x) => x.qid === id);
   if (!m) return {};
   // 検索結果に出る文章には、公式の名簿にある値だけを使う(未確認の値は入れない)。
-  const description = `${m.name}(${m.kana})${m.house}議員(${m.district})の経歴、政治家の親族、国会での活動記録を出典付きでまとめています。`;
-  return share(`${m.name}(${m.house}議員) | ${SITE_NAME}`, description, `/members/${m.qid}/`);
+  const description = `${m.name}(${m.kana})${m.house}議員(${m.district})の経歴、選挙の得票、政治資金、国会での発言・質問、政治家の親族と地盤を、出典付きでまとめています。`;
+  return share(`${m.name}(${m.house}・${m.district})の経歴・選挙・政治資金・家系 | ${SITE_NAME}`, description, `/members/${m.qid}/`);
 }
 
 const yen = (value: number | null) => (value === null ? "読み取れず" : `${value.toLocaleString("ja-JP")}円`);
@@ -94,7 +97,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           mainEntity: { "@type": "Person", name: m.name, alternateName: m.kana, jobTitle: `${m.house}議員`, sameAs: [`https://www.wikidata.org/wiki/${m.qid}`, ...(m.profileUrl ? [m.profileUrl] : [])] },
         }) }}
       />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumb(["議員一覧", "/members/"], [m.name, `/members/${m.qid}/`]) }} />
       <Link href="/members/" className="back">← 一覧へ</Link>
+      {belongs && <> <Link href={`/parties/${partySlug(belongs.name)}/`} className="back" prefetch={false}>{belongs.name}の議員</Link></>}
+      {rosterPrefectures(m.district).map((p) => (
+        <Link key={p} href={`/areas/${prefectureCode(p)}/`} className="back" prefetch={false}>{prefectureName(p)}の議員</Link>
+      ))}
       <section className="card hero">
         <div className="profile-head">
           <figure className="portrait">
