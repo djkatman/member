@@ -165,6 +165,7 @@ db.exec(`
   DROP TABLE IF EXISTS relative_district;
   DROP TABLE IF EXISTS profile;
   DROP TABLE IF EXISTS position;
+  DROP TABLE IF EXISTS office;
   DROP TABLE IF EXISTS party;
   DROP TABLE IF EXISTS kaiha;
   DROP TABLE IF EXISTS politician;

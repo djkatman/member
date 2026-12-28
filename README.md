@@ -73,6 +73,8 @@ cd web && npm run preview         # http://127.0.0.1:4173
 
 ### データの更新
 
+まとめて実行するときは `./scripts/update.sh`(取り直してプルリクエストを作る)を使います。`test` は作り直しだけ、`resume 段階` は途中からの再開、`status` は進み具合の表示です。
+
 ```sh
 node scripts/update.ts --refetch   # 公式サイト、Wikidata、Wikipedia、会議録を取り直す(1時間ほど)
 node scripts/update.ts             # 手元の原本(data/raw/)から作り直す

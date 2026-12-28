@@ -35,13 +35,21 @@ type Info = { thumburl?: string; descriptionurl?: string; extmetadata?: Record<s
 async function imageInfo(titles: string[]): Promise<Map<string, Info>> {
   const file = new URL(createHash("sha1").update(titles.join("|")).digest("hex") + ".json", raw);
   if (refetch || !existsSync(file)) {
-    await new Promise((r) => setTimeout(r, 2000));
-    const res = await fetch("https://commons.wikimedia.org/w/api.php", {
-      method: "POST",
-      headers: { "User-Agent": "research-script/0.1" },
-      body: new URLSearchParams({ action: "query", format: "json", prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "330", titles: titles.map((t) => `File:${t}`).join("|") }),
-    });
-    if (!res.ok) throw new Error(`Commons ${res.status}`);
+    let res: Response;
+    for (let attempt = 1; ; attempt++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      res = await fetch("https://commons.wikimedia.org/w/api.php", {
+        method: "POST",
+        headers: { "User-Agent": "research-script/0.1" },
+        body: new URLSearchParams({ action: "query", format: "json", prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "330", titles: titles.map((t) => `File:${t}`).join("|") }),
+      });
+      if (res.ok) break;
+      // 利用制限(429)と一時的な障害は、指示された時間(なければ徐々に長く)待ってやり直す。
+      if (attempt === 5 || (res.status !== 429 && res.status < 500)) throw new Error(`Commons ${res.status}`);
+      const wait = Number(res.headers.get("retry-after")) || attempt * 60;
+      console.log(`Commons ${res.status}: ${wait}秒待ってやり直します`);
+      await new Promise((r) => setTimeout(r, wait * 1000));
+    }
     writeFileSync(file, await res.text());
   }
   const { query } = JSON.parse(readFileSync(file, "utf8")) as { query: { pages: Record<string, { title: string; imageinfo?: Info[] }> } };
