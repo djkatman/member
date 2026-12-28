@@ -1,5 +1,8 @@
 // 検索と共有に使う、サイトの正式な URL と名称。
 export const SITE_URL = "https://giinkarte.com";
+// 運営者と、GitHub アカウントがない人の連絡先。
+export const OPERATOR = "議員カルテ製作委員会";
+export const CONTACT = "djkatman@gmail.com";
 // Google アナリティクスの測定 ID。手元の確認では送らないよう、正式なドメインだけで読み込む。
 export const GA_ID = "G-3ZCN9KEB10";
 export const gaScript = `if (location.hostname === "${new URL(SITE_URL).hostname}") {

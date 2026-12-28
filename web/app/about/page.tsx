@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { freshness } from "../../lib/db.ts";
-import { share, SITE_NAME } from "../../lib/site.ts";
+import { CONTACT, OPERATOR, share, SITE_NAME } from "../../lib/site.ts";
 
 export const metadata = share(`このサイトについて | ${SITE_NAME}`, "議員カルテの考え方、指標の定義、出典、更新日、限界、誤りの報告方法を説明します。", "/about/");
 
@@ -59,8 +59,9 @@ export default function Page() {
       </section>
       <section className="card">
         <h2>誤りの報告と運営</h2>
+        <p>運営: {OPERATOR}<br />連絡先: <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
         <p>
-          誤りは<a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ、根拠の出典を添えて知らせてください(GitHub アカウントが必要で、内容は公開されます)。
+          誤りは<a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ、根拠の出典を添えて知らせてください(GitHub アカウントが必要で、内容は公開されます)。アカウントがない場合は、上の連絡先にメールしてください。
           ソースコードと取り込みの記録は <a href="https://github.com/djkatman/member">GitHub</a> で公開しています。
         </p>
         <p className="note"><Link href="/">国会議員一覧へ</Link></p>
