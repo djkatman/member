@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CONTACT, gaScript, OPERATOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
+import { gaScript, OPERATOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </p>
           <p>運営: {OPERATOR}</p>
           <p>
-            誤りの報告は <a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ(GitHub アカウントが必要で、内容は公開されます)か、<a href={`mailto:${CONTACT}`}>{CONTACT}</a> へのメールでお願いします。
+            誤りの報告は <a href="https://github.com/djkatman/member/issues/new?template=correction.yml">GitHub の Issues</a> へ(GitHub アカウントが必要で、内容は公開されます)か、<Link href="/contact/">お問い合わせフォーム</Link>へお願いします。
           </p>
           <p>
             このサイトは利用状況の把握のため Google アナリティクスを使っています。閲覧したページや端末の情報が Cookie などを使って Google に送られます(

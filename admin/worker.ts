@@ -52,6 +52,16 @@ export default {
     // 別のサイトからの書き込みを拒否する
     if (request.method !== "GET" && request.headers.get("origin") !== url.origin) return json({ error: "不正な送信元です" }, 403);
 
+    // 公開サイトのフォームから届いた問い合わせ。表は最初の受信のときに作られる。
+    if (request.method === "GET" && url.pathname === "/api/messages") {
+      try {
+        const { results } = await env.DB.prepare("SELECT * FROM message ORDER BY id DESC LIMIT 200").all();
+        return json(results);
+      } catch {
+        return json([]);
+      }
+    }
+
     const found = url.pathname.match(/^\/api\/corrections(?:\/(\d+))?$/);
     if (!found) return json({ error: "ありません" }, 404);
     const id = found[1] ? Number(found[1]) : null;

@@ -7,6 +7,6 @@ import { SITE_URL } from "../lib/site.ts";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ["/", "/members/", "/areas/", "/hereditary/", "/about/", ...PREFECTURES.map((p) => `/areas/${prefectureCode(p)}/`), ...members().map((m) => `/members/${m.qid}/`)];
+  const pages = ["/", "/members/", "/areas/", "/hereditary/", "/about/", "/contact/", ...PREFECTURES.map((p) => `/areas/${prefectureCode(p)}/`), ...members().map((m) => `/members/${m.qid}/`)];
   return pages.map((page) => ({ url: `${SITE_URL}${page}` }));
 }
