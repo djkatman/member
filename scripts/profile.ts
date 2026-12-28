@@ -95,7 +95,7 @@ const termDiff = results.flatMap(({ member: m, profile: p }) =>
   m.terms && p.terms !== null && parseInt(m.terms) !== p.terms
     ? [`${m.name}: 名簿 ${m.terms} / プロフィール ${p.terms}`] : []);
 const list = (items: string[]) => items.map((x) => "- " + x).join("\n") || "なし";
-report += `\n衆議院の委員会は、プロフィールが文章のため取り込んでいない。政府の役職は文章から抜き出したもので、漏れがあり得る。\n`;
+report += `\n衆議院の委員会はここでは取り込まない(委員名簿から committee.ts が取り込む)。政府の役職は文章から抜き出したもので、漏れがあり得る。\n`;
 report += `\n## 生年月日が Wikidata と食い違う(画面では公式を表示)\n\n${list(birthDiff)}\n`;
 report += `\n## 衆議院の当選回数が名簿と食い違う\n\n${list(termDiff)}\n`;
 writeFileSync(new URL("docs/profile.md", ROOT), report);

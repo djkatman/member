@@ -186,3 +186,10 @@ export const freshness = () => ({
   roster: all<{ asOf: string }>("SELECT DISTINCT s.as_of asOf FROM politician x JOIN source s ON s.id = x.source_id WHERE s.as_of IS NOT NULL").map((r) => r.asOf),
   fetched: all<{ day: string }>("SELECT substr(MAX(fetched_at), 1, 10) day FROM source")[0].day,
 });
+
+// 衆議院の委員名簿の時点。委員会ごとに違うので、いちばん新しい日を返す。
+export const committeeAsOf = () =>
+  all<{ asOf: string }>("SELECT as_of asOf FROM source WHERE url LIKE '%itdb_iinkai%' AND as_of IS NOT NULL")
+    .map((r) => r.asOf)
+    .sort((a, b) => a.localeCompare(b, "ja", { numeric: true }))
+    .at(-1);

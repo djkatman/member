@@ -14,9 +14,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="ja">
       <body>
         <header>
-          <Link href="/">議員カルテ</Link>
+          <Link href="/" className="brand">議員カルテ</Link>
           <span>試作版。未確認の情報を含みます。</span>
           <nav>
+            <Link href="/members/">議員一覧</Link>
             <Link href="/areas/">都道府県</Link>
             <Link href="/hereditary/">世襲の集計</Link>
             <Link href="/about/">このサイトについて</Link>
