@@ -56,3 +56,18 @@ npx wrangler dev
 
 公開サイトの `/contact/` から届いた内容は、管理画面の下の「届いた問い合わせ」で読む。メールの通知はないので、定期的に確認する。
 この欄を表示するには、`cd admin && npx wrangler deploy` で管理画面を更新する。
+氏名とメールアドレスは個人情報なので、管理画面の外に書き写さない。
+
+### スパム対策
+
+次は設定なしで有効。
+
+- 人には見えない欄が埋まった送信と、24時間以内の同じ内容は捨てる。
+- 送信元ごとに60秒で3回まで、全体で1時間30件まで(`web/wrangler.jsonc`、`web/worker.ts`)。
+- リンクが6件以上の内容と、URL を含む氏名は受け付けない。
+
+それでもスパムが届く場合は、Cloudflare Turnstile を有効にする。
+
+1. Cloudflare の管理画面で Turnstile のウィジェットを作る(ドメインは `giinkarte.com`)。
+2. サイトキーを `web/lib/site.ts` の `TURNSTILE_SITE_KEY` に書き、マージして公開する。
+3. 公開の後で `cd web && npx wrangler secret put TURNSTILE_SECRET` を実行し、シークレットキーを入力する。順番を逆にすると、すべての送信が拒否される。
