@@ -1,6 +1,7 @@
 // 充足率と分析結果を docs/analysis.md にまとめる(段階8)。
 // 使い方: node scripts/report.ts  (すべての取り込みの後に実行する)
 // 判定は画面と同じ関数(web/lib/)を使う。個人名は出さない。
+import { BASE_SESSION } from "../web/lib/sessions.ts";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { activity, elections, facts, funds, jiban, members, official, party, relatives } from "../web/lib/db.ts";
@@ -143,7 +144,7 @@ ${table(["院", "項目", "世襲", "世襲でない(未確認を含む)"], prof
 
 ## 4. 世襲と国会の活動(自由民主党、役職の発言がない人、当選回数をそろえる)
 
-「質疑・討論など」で発言した会議数の中央値(25%点〜75%点、人数)。第221・222回国会。
+「質疑・討論など」で発言した会議数の中央値(25%点〜75%点、人数)。第${BASE_SESSION}回国会以降。
 
 ${table(["院", "当選回数", "世襲", "世襲でない"], activityRows)}
 

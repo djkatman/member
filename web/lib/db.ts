@@ -3,6 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Person } from "./graph.ts";
 import type { Entry as KarteEntry } from "./karte.ts";
+import { BASE_SESSION, type Session } from "./sessions.ts";
 import { districtPrefectures, overlaps, rosterPrefectures } from "./jiban.ts";
 import { type Entry, mergeRelatives } from "./relatives.ts";
 
@@ -50,7 +51,8 @@ export type Activity = { category: string; meetings: number; speeches: number; c
 
 export const activity = (id: number) =>
   all<Activity>(`SELECT category, COUNT(*) meetings, SUM(speeches) speeches, SUM(chars) chars
-    FROM activity WHERE person_id = ? GROUP BY category`, id);
+    FROM activity JOIN meeting ON meeting.id = meeting_id
+    WHERE person_id = ? AND session >= ${BASE_SESSION} GROUP BY category`, id);
 
 export const recentMeetings = (id: number) =>
   all<{ date: string; house: string; name: string; url: string; category: string }>(
@@ -58,7 +60,7 @@ export const recentMeetings = (id: number) =>
      WHERE person_id = ? ORDER BY date DESC, name LIMIT 10`, id);
 
 export const period = () =>
-  all<{ first: string; last: string }>("SELECT MIN(date) first, MAX(date) last FROM meeting")[0];
+  all<{ first: string; last: string }>("SELECT MIN(date) first, MAX(date) last FROM meeting WHERE session >= ?", BASE_SESSION)[0];
 
 type Document = { session: number; number: number; title: string; url: string };
 
@@ -70,7 +72,28 @@ export const bills = (id: number) =>
     "SELECT session, number, title, url, lead FROM bill WHERE person_id = ? ORDER BY session DESC, number DESC", id);
 
 export const votes = (id: number) =>
-  all<{ choice: string; n: number }>("SELECT choice, COUNT(*) n FROM vote_record WHERE person_id = ? GROUP BY choice", id);
+  all<{ choice: string; n: number }>(`SELECT choice, COUNT(*) n FROM vote_record JOIN vote ON vote.id = vote_id
+    WHERE person_id = ? AND session >= ${BASE_SESSION} GROUP BY choice`, id);
+
+export const sessionRange = () => {
+  const list = all<Session>("SELECT session, kind, start, end FROM diet_session ORDER BY session");
+  return { first: list[0].session, latest: list.at(-1)!.session };
+};
+
+// 国会ごとの記録の件数。記録が1件もない回は返さない(議員でなかった回と区別できないため)。
+export type SessionRecord = Session & { asked: number; written: number; proposed: number; ballots: number };
+export const sessionRecords = (id: number) =>
+  all<SessionRecord>(`SELECT s.session, s.kind, s.start, s.end,
+      (SELECT COUNT(*) FROM activity a JOIN meeting m ON m.id = a.meeting_id
+        WHERE a.person_id = ?1 AND m.session = s.session AND a.category = '質疑・討論など') asked,
+      (SELECT COUNT(*) FROM question WHERE person_id = ?1 AND session = s.session) written,
+      (SELECT COUNT(*) FROM bill WHERE person_id = ?1 AND session = s.session) proposed,
+      (SELECT COUNT(*) FROM vote_record r JOIN vote v ON v.id = r.vote_id
+        WHERE r.person_id = ?1 AND v.session = s.session AND r.choice <> '投票なし') ballots
+    FROM diet_session s
+    WHERE EXISTS (SELECT 1 FROM activity a JOIN meeting m ON m.id = a.meeting_id WHERE a.person_id = ?1 AND m.session = s.session)
+      OR asked + written + proposed + ballots > 0
+    ORDER BY s.session DESC`, id);
 
 export const kaihaName = (house: string, abbr: string) => {
   const name = all<{ name: string }>("SELECT name FROM kaiha WHERE house = ? AND abbr = ?", house, abbr)[0]?.name ?? abbr;
@@ -142,7 +165,8 @@ export const karteEntries = () =>
     const cast = ballots.filter((b) => b.choice !== "投票なし").reduce((n, b) => n + b.n, 0);
     return {
       id: m.id, house: m.house, kaiha: m.kaiha, officer: of("政府答弁") + of("議事運営") > 0,
-      questions: of("質疑・討論など"), written: questions(m.id).length, bills: bills(m.id).length,
+      questions: of("質疑・討論など"), written: questions(m.id).filter((q) => q.session >= BASE_SESSION).length,
+      bills: bills(m.id).filter((b) => b.session >= BASE_SESSION).length,
       voted: total ? Math.round((cast / total) * 1000) / 10 : null,
     };
   }));

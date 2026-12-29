@@ -5,16 +5,18 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { ROOT } from "./lib.ts";
+import { rawDir, sessions } from "./sessions.ts";
 
-const SESSIONS = [221, 222];
-const RAW = new URL("data/raw/diet/", ROOT);
-if (process.argv.includes("--refetch")) rmSync(RAW, { recursive: true, force: true });
-mkdirSync(RAW, { recursive: true });
+const refetch = process.argv.includes("--refetch");
+const DIET = await sessions(refetch);
+const SESSIONS = DIET.map((s) => s.session);
+const latest = SESSIONS.at(-1)!;
+const RAW = new Map(DIET.map((s) => [s.session, rawDir("diet", s, latest, refetch)]));
 const SHUGIIN = "https://www.shugiin.go.jp/internet/";
 const SANGIIN = "https://www.sangiin.go.jp/japanese/";
 
-async function get(url: string): Promise<string> {
-  const file = new URL(createHash("sha1").update(url).digest("hex"), RAW);
+async function get(session: number, url: string): Promise<string> {
+  const file = new URL(createHash("sha1").update(url).digest("hex"), RAW.get(session)!);
   if (!existsSync(file)) {
     for (let attempt = 1; ; attempt++) {
       await new Promise((r) => setTimeout(r, attempt * 2000));
@@ -69,14 +71,14 @@ type Item = { house: string; session: number; number: number; title: string; url
 const questions: Item[] = [];
 for (const session of SESSIONS) {
   const lower = `${SHUGIIN}itdb_shitsumon.nsf/html/shitsumon/kaiji${session}_l.htm`;
-  for (const row of rows(await get(lower))) {
+  for (const row of rows(await get(session, lower))) {
     const c = cells(row);
     if (!/SHITSUMON\.TEISHUTSUSHA/.test(row) || !/^\d+$/.test(text(c[0] ?? ""))) continue;
     questions.push({ house: "衆議院", session, number: Number(text(c[0])), title: text(c[1]), url: href(c[4], lower),
       names: [text(c[2])] });
   }
   const upper = `${SANGIIN}joho1/kousei/syuisyo/${session}/syuisyo.htm`;
-  const page = await get(upper);
+  const page = await get(session, upper);
   // 件名の行の次の行に、番号と提出者がある。
   const pattern = /href="(meisai\/m\d+\.htm)"[^>]*>(.*?)<\/a>.*?<td headers="t\d+"[^>]*>\s*(\d+)\s*<\/td>.*?>提出者<\/th>\s*<td[^>]*>(.*?)<\/td>/gs;
   const links = new Set(page.match(/meisai\/m\d+\.htm/g)).size;
@@ -101,22 +103,22 @@ for (const session of SESSIONS) {
 const bills: Item[] = [];
 for (const session of SESSIONS) {
   const lower = `${SHUGIIN}itdb_gian.nsf/html/gian/kaiji${session}.htm`;
-  const table = (await get(lower)).match(/<caption[^>]*>衆法の一覧<\/caption>(.*?)<\/table>/is)![1];
+  const table = (await get(session, lower)).match(/<caption[^>]*>衆法の一覧<\/caption>(.*?)<\/table>/is)![1];
   for (const row of rows(table)) {
     const c = cells(row);
     if (Number(text(c[0] ?? "")) !== session) continue;
     const url = href(c[4], lower);
-    const detail = rows(await get(url)).map((r) => cells(r).map(text));
+    const detail = rows(await get(session, url)).map((r) => cells(r).map(text));
     const list = detail.find((d) => d[0] === "議案提出者一覧")?.[1] || detail.find((d) => d[0] === "議案提出者")?.[1] || "";
     const names = list.split(/[;；]/).map((n) => n.replace(/外.+名$/, "").trim()).filter(Boolean);
     bills.push({ house: "衆議院", session, number: Number(text(c[1])), title: text(c[2]), url, names });
   }
   const upper = `${SANGIIN}joho1/kousei/gian/${session}/gian.htm`;
-  const index = await get(upper);
+  const index = await get(session, upper);
   const section = index.slice(index.indexOf("法律案（参法）一覧"), index.indexOf("予算一覧", index.indexOf("法律案（参法）一覧")));
   for (const m of section.matchAll(new RegExp(`href="(\\./meisai/m\\d{3}100${session}(\\d{3})\\.htm)"[^>]*>(.*?)</a>`, "gs"))) {
     const url = new URL(m[1], upper).href;
-    const proposer = rows(await get(url)).map((r) => cells(r).map(text)).find((d) => d[0] === "発議者")?.[1] ?? "";
+    const proposer = rows(await get(session, url)).map((r) => cells(r).map(text)).find((d) => d[0] === "発議者")?.[1] ?? "";
     // 参議院の公式ページに載るのは筆頭の発議者だけ。
     const names = [proposer.replace(/\s*外\d+名$/, "")].filter(Boolean);
     bills.push({ house: "参議院", session, number: Number(m[2]), title: text(m[3]), url, names });
@@ -128,9 +130,9 @@ type Vote = { id: string; session: number; date: string; title: string; url: str
 const votes: Vote[] = [];
 for (const session of SESSIONS) {
   const index = `${SANGIIN}touhyoulist/${session}/vote_ind.htm`;
-  for (const link of (await get(index)).matchAll(new RegExp(`href="(${session}-(\\d{4})-v\\d+\\.htm)"`, "gi"))) {
+  for (const link of (await get(session, index)).matchAll(new RegExp(`href="(${session}-(\\d{4})-v\\d+\\.htm)"`, "gi"))) {
     const url = new URL(link[1], index).href;
-    const page = await get(url);
+    const page = await get(session, url);
     const date = page.match(/(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日\s*<br>\s*投票結果/)!;
     const total = Number(page.match(/投票総数\s*(\d+)/)![1]);
     const choices: [number, string][] = [];
@@ -153,10 +155,12 @@ for (const session of SESSIONS) {
 db.exec(`
   PRAGMA foreign_keys = ON;
   BEGIN;
+  DROP TABLE IF EXISTS diet_session;
   DROP TABLE IF EXISTS question;
   DROP TABLE IF EXISTS bill;
   DROP TABLE IF EXISTS vote_record;
   DROP TABLE IF EXISTS vote;
+  CREATE TABLE diet_session (session INTEGER PRIMARY KEY, kind TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL);
   CREATE TABLE question (
     person_id INTEGER NOT NULL REFERENCES person(id), session INTEGER NOT NULL, number INTEGER NOT NULL,
     title TEXT NOT NULL, url TEXT NOT NULL
@@ -171,6 +175,8 @@ db.exec(`
     choice TEXT NOT NULL, PRIMARY KEY (vote_id, person_id)
   );
 `);
+const addSession = db.prepare("INSERT INTO diet_session VALUES (?, ?, ?, ?)");
+for (const s of DIET) addSession.run(s.session, s.kind, s.start, s.end);
 const addQuestion = db.prepare("INSERT INTO question VALUES (?, ?, ?, ?, ?)");
 for (const q of questions) {
   const id = find(q.house, q.names[0]);
@@ -196,7 +202,7 @@ const n = (sql: string, ...args: string[]) => db.prepare(sql).get(...args)!.n as
 const count = (house: string, table: string) =>
   n(`SELECT COUNT(DISTINCT person_id) n FROM ${table} JOIN politician USING (person_id) WHERE house = ?`, house);
 const total = (house: string) => n("SELECT COUNT(*) n FROM politician WHERE house = ?", house);
-let report = `# 質問主意書・議員立法・本会議投票\n\n対象: 第${SESSIONS.join("・")}回国会。取得日: ${new Date().toISOString().slice(0, 10)}\n\n`;
+let report = `# 質問主意書・議員立法・本会議投票\n\n対象: 第${SESSIONS[0]}〜${latest}回国会。取得日: ${new Date().toISOString().slice(0, 10)}\n\n`;
 report += `| | 衆議院(${total("衆議院")}人) | 参議院(${total("参議院")}人) |\n|---|---|---|\n`;
 report += `| 質問主意書の件数 | ${["衆議院", "参議院"].map((h) => questions.filter((q) => q.house === h).length).join(" | ")} |\n`;
 report += `| 質問主意書を出した現職 | ${count("衆議院", "question")} | ${count("参議院", "question")} |\n`;
