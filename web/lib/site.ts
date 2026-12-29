@@ -32,3 +32,6 @@ export const share = (title: string, description: string, path: string) => ({
 
 // <script> の中に置くので、< はエスケープする。
 export const jsonLd = (data: object) => JSON.stringify({ "@context": "https://schema.org", ...data }).replace(/</g, "\\u003c");
+
+// Cloudflare Turnstile のサイトキー(公開してよい値)。空なら使わない。設定の手順は docs/admin.md。
+export const TURNSTILE_SITE_KEY = "";
