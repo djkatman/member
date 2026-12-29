@@ -31,6 +31,13 @@ header nav a { font-size: 0.85rem; font-weight: 500; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .tiles a { display: block; height: 100%; margin: 0; padding: 0.8rem 1rem; border-radius: var(--radius); background: var(--surface); }
 .tiles strong { display: block; }
+.search { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.search input, .search button { font: inherit; color: inherit; height: 2.75rem; border: 1px solid var(--line); border-radius: 10px; }
+.search input { flex: 1; min-width: 0; padding: 0 0.9rem; background: var(--surface); }
+.search button { padding: 0 1.25rem; background: var(--subtle); cursor: pointer; font-weight: 700; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.people a { display: block; height: 100%; margin: 0; padding: 0.6rem 0.9rem; }
+.people strong, .people small { display: block; }
 .tiles.areas { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.5rem; }
 .bars { margin: 0 0 0.75rem; padding: 0; list-style: none; font-size: 0.88rem; }
 .bars li { display: grid; grid-template-columns: minmax(6rem, 11rem) 1fr minmax(4rem, max-content); gap: 0.75rem; align-items: center; padding: 0.2rem 0; }
