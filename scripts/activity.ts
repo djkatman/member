@@ -1,14 +1,15 @@
 // 国会会議録検索システムAPIから、現職議員の発言を会議ごとに集計する。
 // 使い方: node scripts/activity.ts [--refetch]  (先に roster.ts, wikidata.ts を実行する)
 // 発言の本文は保存しない。
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { BASE_SESSION } from "../web/lib/sessions.ts";
 import { ROOT } from "./lib.ts";
+import { rawDir, sessions } from "./sessions.ts";
 
-const SESSIONS = { from: 221, to: 222 }; // 現在の衆議院がそろった特別会以降
-const RAW = new URL(`data/raw/kokkai-${SESSIONS.from}-${SESSIONS.to}/`, ROOT);
-if (process.argv.includes("--refetch")) rmSync(RAW, { recursive: true, force: true });
-mkdirSync(RAW, { recursive: true });
+const refetch = process.argv.includes("--refetch");
+const DIET = await sessions(refetch);
+const latest = DIET.at(-1)!.session;
 
 type Speech = {
   name: string; yomi: string; group: string; position: string; role: string; chars: number;
@@ -18,10 +19,10 @@ type Meeting = {
 };
 type PageData = { total: number; next: number | null; meetings: Meeting[]; fetchedAt: string };
 
-async function page(start: number): Promise<PageData> {
-  const file = new URL(`${start}.json`, RAW);
+async function page(session: number, raw: URL, start: number): Promise<PageData> {
+  const file = new URL(`${start}.json`, raw);
   if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
-  const url = `https://kokkai.ndl.go.jp/api/meeting?sessionFrom=${SESSIONS.from}&sessionTo=${SESSIONS.to}` +
+  const url = `https://kokkai.ndl.go.jp/api/meeting?sessionFrom=${session}&sessionTo=${session}` +
     `&startRecord=${start}&maximumRecords=10&recordPacking=json`;
   let json: any;
   for (let attempt = 1; ; attempt++) {
@@ -39,7 +40,7 @@ async function page(start: number): Promise<PageData> {
     total: json.numberOfRecords,
     next: json.nextRecordPosition ?? null,
     fetchedAt: new Date().toISOString(),
-    meetings: json.meetingRecord.map((m: any) => ({
+    meetings: (json.meetingRecord ?? []).map((m: any) => ({
       id: m.issueID, session: m.session, house: m.nameOfHouse, meeting: m.nameOfMeeting, date: m.date,
       url: m.meetingURL,
       speeches: m.speechRecord.filter((s: any) => s.speaker !== "会議録情報").map((s: any) => ({
@@ -55,17 +56,21 @@ async function page(start: number): Promise<PageData> {
 }
 
 const meetings = new Map<string, Meeting>();
-let total = 0;
 let fetchedAt = "";
-for (let start: number | null = 1; start; ) {
-  const data: PageData = await page(start);
-  total = data.total;
-  fetchedAt = data.fetchedAt;
-  for (const m of data.meetings) meetings.set(m.id, m);
-  console.error(`${meetings.size}/${total}`);
-  start = data.next;
+for (const s of DIET) {
+  const raw = rawDir("kokkai", s, latest, refetch);
+  const found = new Set<string>();
+  let total = 0;
+  for (let start: number | null = 1; start; ) {
+    const data: PageData = await page(s.session, raw, start);
+    total = data.total;
+    if (data.fetchedAt > fetchedAt) fetchedAt = data.fetchedAt;
+    for (const m of data.meetings) { meetings.set(m.id, m); found.add(m.id); }
+    console.error(`第${s.session}回 ${found.size}/${total}`);
+    start = data.next;
+  }
+  if (found.size !== total) throw new Error(`第${s.session}回の取得した会議数が一致しません。${raw.pathname} を消して取り直してください`);
 }
-if (meetings.size !== total) throw new Error("取得した会議数が一致しません。--refetch で取り直してください");
 
 // 会議名と日付のない記録(索引など)は会議ではないので除く。
 for (const [id, m] of meetings) if (!m.meeting || !m.date) meetings.delete(id);
@@ -144,19 +149,20 @@ for (const [key, t] of totals) {
 db.exec("COMMIT");
 
 // 集計できた指標と偏りの確認
-const dates = [...meetings.values()].map((m) => m.date).sort();
+const counted = [...meetings.values()].filter((m) => m.session >= BASE_SESSION);
+const dates = counted.map((m) => m.date).sort();
 const stats = db.prepare(`SELECT p.id, p.name, x.house, x.kaiha,
     COUNT(DISTINCT CASE WHEN a.category = '質疑・討論など' THEN a.meeting_id END) asked,
     COUNT(CASE WHEN a.category = '政府答弁' THEN 1 END) government,
     COUNT(CASE WHEN a.category = '議事運営' THEN 1 END) chair
-  FROM person p JOIN politician x ON x.person_id = p.id LEFT JOIN activity a ON a.person_id = p.id
+  FROM person p JOIN politician x ON x.person_id = p.id LEFT JOIN (SELECT a.* FROM activity a JOIN meeting m ON m.id = a.meeting_id WHERE m.session >= ${BASE_SESSION}) a ON a.person_id = p.id
   GROUP BY p.id`).all() as { house: string; kaiha: string; asked: number; government: number; chair: number }[];
 const median = (list: number[]) => {
   const s = [...list].sort((a, b) => a - b);
   return s.length ? (s[Math.floor((s.length - 1) / 2)] + s[Math.ceil((s.length - 1) / 2)]) / 2 : 0;
 };
-let report = `# 国会での発言の集計\n\n- 対象: 第${SESSIONS.from}回〜第${SESSIONS.to}回国会の会議録 ${meetings.size}件`;
-report += `(${dates[0]} 〜 ${dates.at(-1)})\n- 取得日: ${fetchedAt.slice(0, 10)}。会議録の公開には時間がかかるため、直近の会議は含まれない。\n\n`;
+let report = `# 国会での発言の集計\n\n- 集計の対象: 第${BASE_SESSION}回〜第${latest}回国会の会議録 ${counted.length}件`;
+report += `(${dates[0]} 〜 ${dates.at(-1)})\n- 取得日: ${fetchedAt.slice(0, 10)}。会議録の公開には時間がかかるため、直近の会議は含まれない。\n- 取り込みは第${DIET[0].session}回国会から(全${meetings.size}件)。\n\n`;
 report += "## 質疑・討論などで発言した会議数\n\n| 院 | 人数 | 0回 | 中央値 | 0回のうち政府・議事の役職での発言あり |\n|---|---|---|---|---|\n";
 for (const house of ["衆議院", "参議院"]) {
   const list = stats.filter((s) => s.house === house);

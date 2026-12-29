@@ -12,7 +12,7 @@ const out = path.join(root, "public-data");
 const TABLES: Record<string, string[]> = {
   "member.db": [
     "source", "kaiha", "person", "politician", "wikidata_match", "fact", "relative", "relation", "wp_relation", "party",
-    "link", "photo", "meeting", "activity", "question", "bill", "vote", "vote_record", "profile", "position", "office",
+    "link", "photo", "diet_session", "meeting", "activity", "question", "bill", "vote", "vote_record", "profile", "position", "office",
     "election", "relative_district", "finance_report", "finance_org",
   ],
   "history.db": ["member", "observed", "spell"],

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, committeeAsOf, offices, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, relatives, votes, type Fact } from "../../../lib/db.ts";
+import { activity, bills, corrected, elections, facts, funds, jiban, kaihaName, members, official, party, people, committeeAsOf, offices, positions, bulletins, links, photo, history, karteEntries, period, questions, recentMeetings, sessionRange, sessionRecords, relatives, votes, type Fact } from "../../../lib/db.ts";
 import { karte, MIN_PEERS } from "../../../lib/karte.ts";
 import { familyView, partyView, regionView } from "../../../lib/graph.ts";
 import { breadcrumb, jsonLd, share, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
 import Graph from "./graph.tsx";
 
+import { BASE_SESSION } from "../../../lib/sessions.ts";
 import { rosterPrefectures } from "../../../lib/jiban.ts";
 import { partySlug } from "../../../lib/party-slug.ts";
 import { prefectureCode, prefectureName } from "../../../lib/summary.ts";
@@ -80,6 +81,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const past = history(m.qid).filter((s) => s.field !== "委員会・役職" || !s.current);
   const card = karte(everyEntry.find((e) => e.id === m.id)!, everyEntry);
   const written = questions(m.id);
+  const range = sessionRange();
+  const records = sessionRecords(m.id);
+  const allRange = `第${range.first}〜${range.latest}回国会`;
+  const baseRange = `第${BASE_SESSION}〜${range.latest}回国会`;
   const proposed = bills(m.id);
   const ballots = votes(m.id);
   const money = funds(m.id);
@@ -227,7 +232,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <section className="card">
         <h2>活動の記録</h2>
         <p className="note">
-          第221・222回国会({first} 〜 {last})。点数や順位は付けません。比べる相手は、同じ院・同じ会派({kaihaName(m.house, m.kaiha)})で、
+          {baseRange}({first} 〜 {last})。点数や順位は付けません。比べる相手は、同じ院・同じ会派({kaihaName(m.house, m.kaiha)})で、
           政府答弁や議事運営の発言がない人です({MIN_PEERS}人未満のときは比べません)。
         </p>
         {card.reason && <p>{card.reason}</p>}
@@ -308,8 +313,34 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </section>
 
       <section className="card">
+        <h2>国会ごとの記録</h2>
+        {records.length === 0 ? <p>{allRange}の記録はありません。</p> : (
+          <div className="scroll">
+            <table>
+              <thead><tr><th>国会</th><th>質疑などで発言した会議数</th><th>質問主意書</th><th>議員立法</th>{m.house === "参議院" && <th>本会議で賛否を投じた件数</th>}</tr></thead>
+              <tbody>
+                {records.map((r) => (
+                  <tr key={r.session}>
+                    <td>第{r.session}回({r.kind})<span className="note"> {r.start.slice(0, 7)}</span></td>
+                    <td>{r.asked}</td>
+                    <td>{r.written}</td>
+                    <td>{r.proposed}</td>
+                    {m.house === "参議院" && <td>{r.ballots}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="note">
+          記録が見つからない国会は表に出していません。当時は議員でなかった場合や、院を移る前の記録は含まれないことがあります。
+          会期の長さが違うため、件数を回どうしで単純には比べられません。
+        </p>
+      </section>
+
+      <section className="card">
         <h2>国会での発言</h2>
-        <p>{first} 〜 {last} の会議録を集計。</p>
+        <p>{baseRange}({first} 〜 {last})の会議録を集計。</p>
         <table>
           <thead><tr><th>立場</th><th>発言した会議数</th><th>発言回数</th><th>文字数</th></tr></thead>
           <tbody>
@@ -343,7 +374,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </section>
 
       <section className="card">
-        <h2>質問主意書(第221・222回国会)</h2>
+        <h2>質問主意書({allRange})</h2>
         {written.length === 0 ? <p>提出の記録はありません。</p> : (
           <>
             <p>{written.length}件</p>
@@ -355,7 +386,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </section>
 
       <section className="card">
-        <h2>議員立法(第221・222回国会)</h2>
+        <h2>議員立法({allRange})</h2>
         {proposed.length === 0 ? <p>提出者としての記録はありません。</p> : (
           <ul>
             {proposed.map((b) => (
@@ -367,7 +398,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </section>
 
       <section className="card">
-        <h2>本会議の投票</h2>
+        <h2>本会議の投票({baseRange})</h2>
         {m.house === "衆議院" ? (
           <p>衆議院は、議員ごとの賛否の記録を原則公開していません。</p>
         ) : (
