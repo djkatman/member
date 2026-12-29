@@ -75,15 +75,17 @@ export const votes = (id: number) =>
   all<{ choice: string; n: number }>(`SELECT choice, COUNT(*) n FROM vote_record JOIN vote ON vote.id = vote_id
     WHERE person_id = ? AND session >= ${BASE_SESSION} GROUP BY choice`, id);
 
+// diet_session は取り込みで作る。まだない古いデータ(取り込み前の public-data)でもビルドできるようにする。
 export const sessionRange = () => {
-  const list = all<Session>("SELECT session, kind, start, end FROM diet_session ORDER BY session");
-  return { first: list[0].session, latest: list.at(-1)!.session };
+  const [r] = all<{ first: number | null; latest: number | null }>(
+    `SELECT MIN(session) first, MAX(session) latest FROM ${has("diet_session") ? "diet_session" : "meeting"}`);
+  return { first: r.first ?? BASE_SESSION, latest: r.latest ?? BASE_SESSION };
 };
 
 // 国会ごとの記録の件数。記録が1件もない回は返さない(議員でなかった回と区別できないため)。
 export type SessionRecord = Session & { asked: number; written: number; proposed: number; ballots: number };
 export const sessionRecords = (id: number) =>
-  all<SessionRecord>(`SELECT s.session, s.kind, s.start, s.end,
+  !has("diet_session") ? [] : all<SessionRecord>(`SELECT s.session, s.kind, s.start, s.end,
       (SELECT COUNT(*) FROM activity a JOIN meeting m ON m.id = a.meeting_id
         WHERE a.person_id = ?1 AND m.session = s.session AND a.category = '質疑・討論など') asked,
       (SELECT COUNT(*) FROM question WHERE person_id = ?1 AND session = s.session) written,

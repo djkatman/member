@@ -314,7 +314,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
       <section className="card">
         <h2>国会ごとの記録</h2>
-        {records.length === 0 ? <p>{allRange}の記録はありません。</p> : (
+        {records.length === 0 ? <p>国会ごとの記録はまだありません。</p> : (
           <div className="scroll">
             <table>
               <thead><tr><th>国会</th><th>質疑などで発言した会議数</th><th>質問主意書</th><th>議員立法</th>{m.house === "参議院" && <th>本会議で賛否を投じた件数</th>}</tr></thead>
