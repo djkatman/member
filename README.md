@@ -73,7 +73,29 @@ cd web && npm run preview         # http://127.0.0.1:4173
 
 ### データの更新
 
-まとめて実行するときは `./scripts/update.sh`(取り直してプルリクエストを作る)を使います。`test` は作り直しだけ、`resume 段階` は途中からの再開、`status` は進み具合の表示です。
+#### まとめて実行する(`scripts/update.sh`)
+
+ふだんの更新は、このシェルスクリプトを使います。
+
+```sh
+./scripts/update.sh               # 取り直して、更新のプルリクエストを作る(1時間ほど)
+./scripts/update.sh test          # 手元の原本で作り直すだけ(取り直しと push はしない)
+./scripts/update.sh resume diet   # 失敗した段階(例では diet)から取り直す
+./scripts/update.sh status        # 進み具合を見る
+```
+
+| 指定 | 動くコード | プルリクエスト |
+|---|---|---|
+| なし | `origin/main` | 作る。内容を確認してマージすると公開される |
+| `test` | `origin/main` | 作らない(別の作業フォルダのブランチにコミットするだけ) |
+| `resume 段階` | 手元のコード | 作らない。`docs/` と `public-data/` を確認して自分でコミットする |
+
+- 別の更新が実行中のときは、実行せずに止まります。
+- 実行中は Mac がスリープしないようにし(`caffeinate`)、記録を `data/auto-update.log` に追記します。
+- 失敗した段階は、記録の `○○ が失敗しました` で分かります。段階の名前は `scripts/update.ts` の `STEPS` にあります。原因を直してから `resume` してください。
+- `test` と `resume` を含め、更新用の Mac だけで実行します。
+
+#### 個別に実行する
 
 ```sh
 node scripts/update.ts --refetch   # 公式サイト、Wikidata、Wikipedia、会議録を取り直す(1時間ほど)
@@ -140,7 +162,8 @@ node scripts/auto-update.ts --uninstall  # 解除する
 | 月に1回ほど(目安) | `update.ts --refetch` |
 | 衆議院の解散の前 | `update.ts --refetch` を実行し、解散前の状態を控えに残す |
 | 選挙のあと | `scripts/election.ts` の対象ファイルと、`scripts/koho.ts` の対象の選挙を直す |
-| 国会の回次が変わったとき | `scripts/roster.ts` の参議院の URL、`scripts/activity.ts` と `scripts/diet.ts` の `SESSIONS` を直す |
+| 国会の回次が変わったとき | `scripts/roster.ts` の参議院の URL を直す。発言、質問主意書、議員立法、投票の対象の回は自動で増える |
+| 過去の国会をさらに取り込むとき | `web/lib/sessions.ts` の `FIRST_SESSION` を小さくする |
 | 収支報告書の公表後 | `scripts/finance.ts` の `YEAR` と、対象の URL・説明文を直す |
 
 衆議院の解散後は、対象の人数が大きく減るため `history.ts` が取り込みの失敗とみなして止まり、`update.ts` 全体が失敗するはずです。
