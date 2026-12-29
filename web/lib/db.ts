@@ -250,3 +250,22 @@ export const resigned = () =>
         `SELECT m.qid, p.name, o.title, o.period, o.url FROM office o JOIN person p ON p.id = o.person_id
          JOIN wikidata_match m ON m.person_id = p.id WHERE o.period IS NOT NULL ORDER BY p.kana`)
     : [];
+
+// 現在の大臣(副大臣・政務官は除く)。首相官邸の名簿の順。
+export const ministers = () =>
+  has("office")
+    ? all<{ qid: string; name: string; title: string }>(
+        `SELECT m.qid, p.name, o.title FROM office o JOIN person p ON p.id = o.person_id JOIN wikidata_match m ON m.person_id = p.id
+         WHERE o.period IS NULL AND o.title LIKE '%大臣%' AND o.title NOT LIKE '%副大臣%' AND o.title NOT LIKE '%政務官%' AND o.title NOT LIKE '%補佐官%'
+         ORDER BY o.rowid`)
+    : [];
+
+// いちばん新しい国会に提出された議員立法(提出番号の大きい順)。現職の提出者がいるものだけ。
+export const latestBills = (limit: number) =>
+  all<{ session: number; number: number; title: string; url: string; house: string }>(
+    `SELECT session, number, title, url, house FROM (
+       SELECT b.session, b.number, b.title, b.url, x.house, ROW_NUMBER() OVER (PARTITION BY x.house ORDER BY b.number DESC) n
+       FROM (SELECT session, number, title, url, MIN(person_id) person_id FROM bill
+             WHERE session = (SELECT MAX(session) FROM bill) GROUP BY url) b
+       JOIN politician x ON x.person_id = b.person_id)
+     WHERE n <= ? ORDER BY house DESC, number DESC`, limit);

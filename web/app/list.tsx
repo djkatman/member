@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Hereditary } from "../lib/hereditary.ts";
 
 type Row = { qid: string; name: string; kana: string; house: string; party: string; kaiha: string; district: string; relatives: number; hereditary: Hereditary | null; ground: string; photo: string };
@@ -14,6 +14,8 @@ export default function List({ rows, title = "国会議員一覧", children }: {
   const [onlyRelatives, setOnlyRelatives] = useState(false);
   // 全員を最初から描くとページが重いので、区切って表示する。
   const [limit, setLimit] = useState(50);
+  // トップページの検索欄から来たときの語(?q=)を入れる。
+  useEffect(() => setQuery(new URLSearchParams(window.location.search).get("q") ?? ""), []);
 
   const options = [...new Set(rows.filter((r) => !house || r.house === house).map((r) => r.kaiha))].sort();
   const parties = [...new Set(rows.filter((r) => !house || r.house === house).map((r) => r.party).filter(Boolean))].sort();

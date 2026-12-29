@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { freshness } from "../lib/db.ts";
+import { freshness, latestBills, ministers } from "../lib/db.ts";
+import { PREFECTURES } from "../lib/jiban.ts";
 import { memberRows } from "../lib/rows.ts";
 import { jsonLd, share, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site.ts";
-import { count, percent } from "../lib/summary.ts";
+import { count, percent, prefectureCode, prefectureName } from "../lib/summary.ts";
 
 export const metadata = share(`国会議員の経歴・政治資金・家系と地盤を出典で確かめる | ${SITE_NAME}`, SITE_DESCRIPTION, "/");
 
@@ -40,6 +41,14 @@ export default function Page() {
   const large = parties.filter((p) => p.total >= 10);
   const rate = (p: { hereditary: number; total: number }) => (p.hereditary / p.total) * 100;
   const { fetched } = freshness();
+  const cabinet = ministers();
+  const bills = latestBills(5);
+  const kaiha = ["衆議院", "参議院"].map((h) => ({
+    house: h,
+    groups: [...Map.groupBy(rows.filter((r) => r.house === h), (r) => r.kaiha)]
+      .map(([label, list]) => ({ label, value: list.length, text: `${list.length}人` }))
+      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, "ja")),
+  }));
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@type": "WebSite", name: SITE_NAME, url: `${SITE_URL}/`, inLanguage: "ja" }) }} />
@@ -48,6 +57,10 @@ export default function Page() {
         議員カルテは、衆議院と参議院の現職議員の公開情報を集めたサイトです。経歴、政治家の親族、国会での活動、政治資金、選挙結果を、出典を付けてまとめています。
         議員に点数や順位は付けません。
       </p>
+      <form className="search" action="/members/" method="get" role="search">
+        <input type="search" name="q" aria-label="議員を検索" placeholder="氏名・かな・選挙区で探す(例: 北海道、山田)" />
+        <button type="submit">検索</button>
+      </form>
       <ul className="tiles">
         {MENU.map(([href, title, text]) => <li key={href}><Link href={href}><strong>{title}</strong><small>{text}</small></Link></li>)}
       </ul>
@@ -57,6 +70,46 @@ export default function Page() {
         <li><span>世襲</span><strong>{all.hereditary}</strong> 人<small>{percent(all.hereditary, all.total)}・うち出典未確認 {all.unbacked}人</small></li>
         <li><span>同地盤</span><strong>{all.ground}</strong> 人<small>{percent(all.ground, all.total)}</small></li>
       </ul>
+
+      <section className="card">
+        <h2>地元の国会議員を都道府県から探す</h2>
+        <ul className="tiles areas">
+          {PREFECTURES.map((x) => <li key={x}><Link href={`/areas/${prefectureCode(x)}/`} prefetch={false}>{prefectureName(x)}</Link></li>)}
+        </ul>
+      </section>
+
+      {cabinet.length > 0 && (
+        <section className="card">
+          <h2>現在の内閣の大臣</h2>
+          <ul className="people">
+            {cabinet.map((c) => (
+              <li key={c.qid}><Link href={`/members/${c.qid}/`} prefetch={false}><strong>{c.name}</strong><small>{c.title}</small></Link></li>
+            ))}
+          </ul>
+          <p className="note">首相官邸の名簿の順です。国会議員でない大臣は含みません。</p>
+        </section>
+      )}
+
+      <section className="card">
+        <h2>会派ごとの議員数</h2>
+        {kaiha.map((k) => (
+          <div key={k.house}>
+            <h3>{k.house}</h3>
+            <Bars max={k.groups[0].value} items={k.groups} />
+          </div>
+        ))}
+        <p className="note">会派は国会内で活動するためのグループで、政党とは一致しないことがあります。</p>
+      </section>
+
+      {bills.length > 0 && (
+        <section className="card">
+          <h2>第{bills[0].session}回国会の議員立法</h2>
+          <ul>
+            {bills.map((b) => <li key={b.url}><a href={b.url}>{b.house} {b.number}号 {b.title}</a></li>)}
+          </ul>
+          <p className="note">現職の議員が提出者のものを、衆参それぞれ提出番号の新しい順に5件まで表示しています。成立したかどうかは含みません。</p>
+        </section>
+      )}
 
       <section className="card">
         <h2>政党ごとの議員数</h2>
